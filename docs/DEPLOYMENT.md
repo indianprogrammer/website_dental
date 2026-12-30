@@ -63,7 +63,7 @@ sudo ./scripts/deploy.sh backup              # on-demand WAL-safe backup
 sudo ./scripts/deploy.sh uninstall           # remove unit & cron (keeps data/)
 ```
 
-Logs are written to `data/logs/access.log` and `data/logs/error.log` (rotated daily when installed as a root systemd service). With `--domain`, Apache writes its own logs to the Apache log directory. Without systemd, the same commands manage a PID file in `data/service.pid` and log to the same files.
+Logs are written to `data/logs/access.log` and `data/logs/error.log` (rotated daily when installed as a root systemd service). With `--domain`, Apache writes its own logs to the Apache log directory. Without systemd, the same commands manage a PID file in `data/service.pid` and log to the same files. Full command reference, options and troubleshooting: [Installation & service management manual](SERVICE_MANUAL.md).
 
 ## 2. HTTPS & headers
 

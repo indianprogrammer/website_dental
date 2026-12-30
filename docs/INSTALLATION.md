@@ -133,4 +133,4 @@ sudo ./scripts/deploy.sh doctor
 sudo ./scripts/deploy.sh logs -n 200
 ```
 
-`install` checks PHP 8.3+ and extensions, prepares `data/` (`cache`, `backups`, `logs`) and `public/uploads`, initialises the SQLite database, writes the service unit, installs a daily 02:15 backup cron, and (with `--domain`) an Apache vhost and log rotation. `logs` tails `data/logs/*.log` by default, or use `--journal` for `journalctl`. Run `./scripts/deploy.sh help` for all options.
+`install` checks PHP 8.3+ and extensions, prepares `data/` (`cache`, `backups`, `logs`) and `public/uploads`, initialises the SQLite database, writes the service unit, installs a daily 02:15 backup cron, and (with `--domain`) an Apache vhost and log rotation. `logs` tails `data/logs/*.log` by default, or use `--journal` for `journalctl`. Run `./scripts/deploy.sh help` for all options, or see the full [Installation & service management manual](SERVICE_MANUAL.md).

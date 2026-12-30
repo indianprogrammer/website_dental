@@ -10,6 +10,7 @@ A complete, dependency-free PHP 8.3+ website and reception CRM for one Indian de
 | --- | --- |
 | [Documentation index & screenshot gallery](docs/README.md) | Every screen, desktop/mobile, public and admin |
 | [Installation & setup guide](docs/INSTALLATION.md) | Requirements, first run, seeded accounts, environment variables, verification |
+| [Installation & service management manual](docs/SERVICE_MANUAL.md) | Step-by-step `scripts/deploy.sh`: install, enable, disable, start, stop, restart, logs, backup, troubleshooting |
 | [User manual](docs/USER_MANUAL.md) | Public site walkthrough, booking, callback forms, admin CRM/CMS, settings & SEO step-by-step |
 | [Deployment & operations guide](docs/DEPLOYMENT.md) | HTTPS, cron backups, Turnstile, notifications, security checklist |
 | [Developer guide](docs/DEVELOPER_GUIDE.md) | Architecture, routes, database schema, helpers, caching, screenshot regeneration |
@@ -38,6 +39,28 @@ php -S localhost:8080 -t public public/router.php
 - Robots: http://localhost:8080/robots.txt
 
 The SQLite database is created automatically at `data/clinic.sqlite` (outside the public web root) from `migrations/*.sql`, with seeded clinic settings, site configuration, editable copy, page SEO, treatments, practitioners and FAQs. Existing Australian-seeded databases are upgraded automatically by `migrations/004_india_localisation.sql` and `Database::upgradeSchema()`.
+
+## Install as a managed service
+
+`scripts/deploy.sh` handles installation, boot startup, lifecycle control and logs:
+
+```bash
+# Local user service
+./scripts/deploy.sh install --port 8081
+./scripts/deploy.sh enable
+./scripts/deploy.sh start
+./scripts/deploy.sh status
+./scripts/deploy.sh logs -f
+./scripts/deploy.sh restart
+./scripts/deploy.sh stop
+./scripts/deploy.sh disable
+
+# Production (root + Apache reverse proxy)
+sudo ./scripts/deploy.sh install --domain dental.example.com
+sudo ./scripts/deploy.sh enable && sudo ./scripts/deploy.sh start
+```
+
+`install` checks PHP and extensions, prepares directories and the SQLite database, writes the systemd unit (system or `--user`), schedules daily WAL-safe backups and log rotation, and optionally installs an Apache vhost. See the [service management manual](docs/SERVICE_MANUAL.md) for every command, option and troubleshooting step.
 
 ## Features
 
