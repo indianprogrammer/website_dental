@@ -74,7 +74,7 @@ include __DIR__ . '/partials/page_banner.php';
           <legend class="form-label text-sm">3. Your contact details *</legend>
           <div class="grid sm:grid-cols-2 gap-4">
             <div><label class="form-label" for="book-name">Full name *</label><input class="form-input" id="book-name" name="full_name" type="text" required autocomplete="name" placeholder="Your name" value="<?= $val('full_name') ?>"></div>
-            <div><label class="form-label" for="book-phone">Mobile number *</label><input class="form-input" id="book-phone" name="phone" type="tel" required autocomplete="tel" inputmode="tel" placeholder="04xx xxx xxx" value="<?= $val('phone') ?>"></div>
+            <div><label class="form-label" for="book-phone">Mobile number *</label><input class="form-input" id="book-phone" name="phone" type="tel" required autocomplete="tel" inputmode="tel" placeholder="+91 98765 43210" value="<?= $val('phone') ?>"></div>
           </div>
           <div><label class="form-label" for="book-email">Email <span class="text-muted font-normal">(optional, for confirmation)</span></label><input class="form-input" id="book-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" value="<?= $val('email') ?>"></div>
           <div><label class="form-label" for="book-notes">Anything we should know? <span class="text-muted font-normal">(optional)</span></label><textarea class="form-input" id="book-notes" name="notes" rows="2" placeholder="Please do not include sensitive medical history or health details"><?= $val('notes') ?></textarea></div>

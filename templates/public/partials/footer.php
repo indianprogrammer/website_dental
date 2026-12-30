@@ -21,7 +21,9 @@ $hours = json_decode((string)($settings['hours_json'] ?? '{}'), true) ?: [];
         <li><a class="footer-link" href="tel:<?= e(clean_phone((string)$settings['phone'])) ?>"><?= e($settings['phone']) ?></a></li>
         <?php if (!empty($settings['emergency_phone'])): ?><li>Emergency: <a class="footer-link" href="tel:<?= e(clean_phone((string)$settings['emergency_phone'])) ?>"><?= e($settings['emergency_phone']) ?></a></li><?php endif; ?>
         <li><a class="footer-link" href="mailto:<?= e($settings['email']) ?>"><?= e($settings['email']) ?></a></li>
-        <?php if (!empty($settings['map_url'])): ?><li><a class="footer-link underline" href="<?= e($settings['map_url']) ?>" target="_blank" rel="noopener">Get directions ↗</a></li><?php endif; ?>
+        <?php if (clinic_address($settings) !== ''): ?>
+          <li><?php $class = 'footer-link underline'; $label = 'Get directions ↗'; include __DIR__ . '/navigate_button.php'; ?></li>
+        <?php endif; ?>
       </ul>
     </div>
     <div class="reveal" style="--d:160ms">

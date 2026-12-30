@@ -25,6 +25,7 @@ All screenshots were captured from the live application with `scripts/screenshot
 | Our team | ![Team](screenshots/team.png) |
 | Fees & payment options | ![Fees](screenshots/fees.png) |
 | Contact & callback request | ![Contact](screenshots/contact.png) |
+| Contact — mobile (clinic map & Navigate button) | ![Contact mobile](screenshots/contact-mobile.png) |
 | Online appointment booking | ![Book](screenshots/book.png) |
 
 ### Admin panel

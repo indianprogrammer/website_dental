@@ -25,7 +25,7 @@ $val = fn(string $k, string $fallback = ''): string => e((string)($_POST[$k] ?? 
   </div>
   <div>
     <label class="form-label" for="phone_<?= e($formType) ?>">Mobile number *</label>
-    <input class="form-input" id="phone_<?= e($formType) ?>" name="phone" type="tel" required autocomplete="tel" inputmode="tel" placeholder="04xx xxx xxx" value="<?= $val('phone') ?>">
+    <input class="form-input" id="phone_<?= e($formType) ?>" name="phone" type="tel" required autocomplete="tel" inputmode="tel" placeholder="+91 98765 43210" value="<?= $val('phone') ?>">
   </div>
   <?php if (!$compact): ?>
   <div>

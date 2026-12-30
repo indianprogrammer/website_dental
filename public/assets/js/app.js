@@ -42,4 +42,34 @@
     observeReveals(evt.detail.target);
     syncHeader();
   });
+
+  // Open the device's native map application for clinic directions.
+  // Android: geo: URI (intent chooser → Google Maps / Waze / installed map app).
+  // iOS / iPadOS: maps.apple.com directions universal link → Apple Maps app.
+  // Desktop / other: Google Maps directions in a new tab (default anchor behaviour).
+  function isIOS(ua, platform, touchPoints) {
+    return /iP(hone|od|ad)/i.test(ua) || (platform === 'MacIntel' && touchPoints > 1);
+  }
+
+  function isAndroid(ua) {
+    return /Android/i.test(ua);
+  }
+
+  document.addEventListener('click', function (evt) {
+    var link = evt.target && evt.target.closest ? evt.target.closest('a[data-navigate]') : null;
+    if (!link) return;
+    var ua = navigator.userAgent || '';
+    var platform = navigator.platform || '';
+    var touchPoints = navigator.maxTouchPoints || 0;
+    var target = null;
+    if (isIOS(ua, platform, touchPoints)) {
+      target = link.getAttribute('data-nav-ios');
+    } else if (isAndroid(ua)) {
+      target = link.getAttribute('data-nav-android');
+    }
+    if (target) {
+      evt.preventDefault();
+      window.location.href = target;
+    }
+  });
 })();

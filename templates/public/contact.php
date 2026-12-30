@@ -17,7 +17,13 @@ include __DIR__ . '/partials/page_banner.php';
           <?php if (!empty($settings['emergency_phone'])): ?><li><span class="text-muted block text-xs uppercase tracking-wider">Emergency</span><a class="text-tide font-semibold" href="tel:<?= e(clean_phone((string)$settings['emergency_phone'])) ?>"><?= e($settings['emergency_phone']) ?></a></li><?php endif; ?>
           <li><span class="text-muted block text-xs uppercase tracking-wider">Email</span><a class="text-tide font-semibold" href="mailto:<?= e($settings['email']) ?>"><?= e($settings['email']) ?></a></li>
         </ul>
-        <?php if (!empty($settings['map_url'])): ?><a class="btn btn-outline btn-sm mt-5" href="<?= e($settings['map_url']) ?>" target="_blank" rel="noopener">Open in Google Maps ↗</a><?php endif; ?>
+        <div class="mt-5 flex flex-wrap gap-2">
+          <?php
+          $class = 'btn btn-primary btn-sm';
+          $label = 'Navigate to clinic';
+          include __DIR__ . '/partials/navigate_button.php';
+          ?>
+        </div>
       </div>
       <div class="card">
         <h2 class="font-serif text-xl font-semibold">Opening hours</h2>
@@ -40,6 +46,35 @@ include __DIR__ . '/partials/page_banner.php';
       $btnText = 'Request a callback';
       include __DIR__ . '/partials/lead_form.php';
       ?>
+    </div>
+  </div>
+</section>
+
+<?php
+$map = clinic_map_url($settings);
+$clinicAddress = clinic_address($settings);
+?>
+<section class="max-w-6xl mx-auto px-5 pb-14 reveal" id="clinic-map">
+  <div class="card p-0 overflow-hidden">
+    <div class="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <p class="eyebrow">Find us</p>
+        <h2 class="font-serif text-2xl font-semibold mt-1">Clinic location</h2>
+        <p class="text-sm text-muted mt-1"><?= e($clinicAddress) ?></p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <?php
+        $class = 'btn btn-primary btn-sm';
+        $label = 'Navigate to clinic';
+        include __DIR__ . '/partials/navigate_button.php';
+        ?>
+        <a class="btn btn-outline btn-sm" href="<?= e($map['google']) ?>" target="_blank" rel="noopener">Open in Google Maps ↗</a>
+      </div>
+    </div>
+    <div class="map-frame">
+      <iframe title="Map showing <?= e($settings['name']) ?> at <?= e($clinicAddress) ?>"
+              src="<?= e($map['embed']) ?>"
+              loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
     </div>
   </div>
 </section>

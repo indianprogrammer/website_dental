@@ -38,7 +38,7 @@ Example for a systemd/FPM environment file:
 
 ```ini
 APP_URL="https://www.harbourdental.com.au"
-CLINIC_NOTIFY_EMAIL="reception@harbourdental.com.au"
+CLINIC_NOTIFY_EMAIL="indianprogrammer.in@gmail.com"
 TURNSTILE_SITE_KEY="0x..."
 TURNSTILE_SECRET="0x..."
 BACKUP_DIR="/var/backups/harbour-dental"

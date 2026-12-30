@@ -128,6 +128,7 @@ def main():
             ('contact.png', '/contact', 1440, 900, False),
             ('book.png', '/book', 1440, 900, False),
             ('home-mobile.png', '/', 390, 844, True),
+            ('contact-mobile.png', '/contact', 390, 844, True),
             ('admin-login.png', '/admin/login', 1440, 900, False),
         ]
         for name, path, width, height, mobile in shots:

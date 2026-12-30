@@ -92,7 +92,9 @@ SQLite 3 in WAL mode with `busy_timeout=5000`, `foreign_keys=ON`, `synchronous=N
 | `audit_logs` | `user_id`, `action`, `entity_type`, `entity_id`, `meta_json`, `created_at` |
 | `rate_limits` | `key`, `hits`, `window_start` — SQLite-backed sliding windows for login/lead/booking limits |
 
-**Seeding:** `Database::seedIfEmpty()` inserts defaults for `clinic_settings`, `users`, `treatments`, `practitioners`, and `faqs` only when each table is empty. Seeded owner login: `admin@x3m.in` / `admin` (Argon2id hash in `src/Database.php`).
+**Seeding:** `Database::seedIfEmpty()` inserts defaults for `clinic_settings`, `users`, `treatments`, `practitioners`, and `faqs` only when each table is empty. Seeded clinic contact: `+918770375201` / `indianprogrammer.in@gmail.com`. Seeded owner login: `admin@x3m.in` / `admin` (Argon2id hash in `src/Database.php`).
+
+**Map & mobile navigation:** `clinic_address()` builds the full address from `clinic_settings`; `clinic_map_url()` produces the Google Maps embed, Google Maps search/directions, Android `geo:` intent, and iOS `maps.apple.com` directions URL. `templates/public/partials/navigate_button.php` renders a link with `data-navigate`, and `public/assets/js/app.js` switches to the Android `geo:` URI or iOS Apple Maps universal link based on the user agent (desktop keeps the Google Maps directions link). The contact page embeds the map in `.map-frame` and the sticky mobile bar exposes Call / Navigate / Callback.
 
 To create a staff user from PHP:
 
@@ -114,6 +116,7 @@ $stmt->execute(["Reception", "reception@example.com", password_hash("StrongPassw
 | `Router::get/post/dispatch` | `src/Router.php` | Exact + `{placeholder}` routing |
 | `e`, `redirect`, `flash`, `flashes`, `old`, `set_old` | `src/helpers.php` | Escaping, redirects, one-time session messages, form repopulation |
 | `clinic`, `setting`, `public_rows` | `src/helpers.php` | Cached settings and public query reads |
+| `clinic_address`, `clinic_map_url` | `src/helpers.php` | Address string and Google/Apple/Android map URLs derived from `clinic_settings` |
 | `rate_limit`, `audit`, `client_ip` | `src/helpers.php` | Rate limiting, audit log, client IP |
 | `sanitize_text`, `slugify`, `markdown_to_html`, `is_valid_mobile` | `src/helpers.php` | Input normalisation and safe minimal Markdown |
 | `picture`, `bg_photo`, `treatment_image` | `src/helpers.php` | Responsive `<picture>` (AVIF/WebP/JPEG) and curated photo mapping |

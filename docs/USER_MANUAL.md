@@ -62,6 +62,24 @@ With HTMX enabled, the form is replaced instantly by a success card; otherwise t
 **Emergency triage:** the emergency band and emergency callback form flag the lead as **High** priority and display a prominent click-to-call button. Severe symptoms should always be directed to urgent medical care, not a callback.
 
 ![Contact & callback](screenshots/contact.png)
+![Contact mobile — clinic map and Navigate button](screenshots/contact-mobile.png)
+
+### Clinic contact details & map
+
+The contact details shown across the site (header, footer, mobile bar, emergency band, booking confirmation, privacy page, JSON-LD) are driven by **Clinic settings** (`/admin/settings`):
+
+- **Phone & emergency phone:** `+918770375201`
+- **Email:** `indianprogrammer.in@gmail.com`
+
+The `/contact` page embeds a live map of the clinic address from Clinic settings, with **Open in Google Maps ↗** and **Navigate to clinic** buttons. The **Navigate to clinic** button is also available in the sticky mobile bottom bar and the footer, and opens the device's native map app:
+
+| Device | Action |
+| --- | --- |
+| Android | `geo:0,0?q=<clinic address>` intent → maps app chooser (Google Maps, Waze, etc.) with the clinic pinned |
+| iOS / iPadOS | `https://maps.apple.com/?daddr=<clinic address>&dirflg=d` → Apple Maps with turn-by-turn directions |
+| Desktop / other | Google Maps directions page in a new tab |
+
+Changing the street address, suburb, state or postcode in `/admin/settings` automatically updates the embedded map and every navigation link.
 
 ---
 
@@ -190,6 +208,8 @@ Every CMS save purges the file cache (`Cache::flush()`), so public pages reflect
 Edit clinic name, ABN, phone, emergency phone, email, street address, suburb, state, postcode, opening hours (one human-readable range per weekday, e.g. `8:00 am – 6:00 pm` or `Closed`), Google Maps URL, external `booking_url`, and Instagram/Facebook URLs.
 
 > **Opening hours directly control `/book` slot generation.** Use the `8:00 am – 6:00 pm` / `Closed` format so the slot parser can read it. Set `Sunday` to `Closed` to disable Sunday bookings.
+
+> **Address drives the map.** The embedded map on `/contact`, footer directions link, and Android/iOS navigation buttons all use the address fields here — keep them accurate so patients are sent to the right location.
 
 ### Treatments (`/admin/treatments`)
 
