@@ -28,7 +28,7 @@ A complete, dependency-free PHP 8.3+ website and reception CRM for one Indian de
 
 ```bash
 cd website_dental
-php -S localhost:8080 -t public public/router.php
+php -S 0.0.0.0:8080 -t public public/router.php
 ```
 
 - Public site: http://localhost:8080/

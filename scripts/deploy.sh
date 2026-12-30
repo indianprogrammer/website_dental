@@ -7,7 +7,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SERVICE="harbour-dental"
 PHP_BIN="${PHP_BIN:-$(command -v php || true)}"
-HOST="${HOST:-127.0.0.1}"
+HOST="${HOST:-0.0.0.0}"         # listen on all interfaces by default
+CHECK_HOST="${CHECK_HOST:-127.0.0.1}"
+PROXY_TARGET="${PROXY_TARGET:-127.0.0.1}"
 PORT="${PORT:-8080}"
 MODE="${MODE:-auto}"            # auto | system | user | direct
 APP_USER="${APP_USER:-www-data}"
@@ -50,7 +52,7 @@ Commands:
 
 Options:
   --port N         Service port (default: ${PORT})
-  --host ADDR      Bind address (default: ${HOST})
+  --host ADDR      Bind address (default: ${HOST}, all interfaces; use 127.0.0.1 for loopback only)
   --mode MODE      auto | system (root/systemd) | user (systemd --user) | direct (no systemd)
   --domain NAME    Install an Apache reverse-proxy vhost for NAME (system mode)
   --web-server S   auto | apache2 | none (system mode vhost selection)
@@ -100,6 +102,9 @@ esac
 
 [[ "$PORT" =~ ^[0-9]+$ ]] && [ "$PORT" -ge 1 ] && [ "$PORT" -le 65535 ] || die "Invalid port: $PORT"
 [[ "$LINES" =~ ^[0-9]+$ ]] || die "Invalid line count: $LINES"
+APP_HOST="$HOST"
+if [ "$APP_HOST" = "0.0.0.0" ] || [ "$APP_HOST" = "::" ]; then APP_HOST="localhost"; fi
+DISPLAY_URL="http://$APP_HOST:$PORT/"
 
 # ------------------------------------------------------------------ mode detection
 if [ "$MODE" = "auto" ]; then
@@ -184,7 +189,7 @@ Type=simple
 User=$APP_USER
 Group=$APP_USER
 WorkingDirectory=$ROOT
-Environment=APP_URL=http://$HOST:$PORT
+Environment=APP_URL=http://$APP_HOST:$PORT
 $exec_line
 Restart=always
 RestartSec=2
@@ -205,7 +210,7 @@ After=network.target
 [Service]
 Type=simple
 WorkingDirectory=$ROOT
-Environment=APP_URL=http://$HOST:$PORT
+Environment=APP_URL=http://$APP_HOST:$PORT
 $exec_line
 Restart=on-failure
 RestartSec=2
@@ -265,8 +270,8 @@ install_apache_vhost() {
 <VirtualHost *:80>
     ServerName $DOMAIN
     ProxyPreserveHost On
-    ProxyPass / http://$HOST:$PORT/
-    ProxyPassReverse / http://$HOST:$PORT/
+    ProxyPass / http://$PROXY_TARGET:$PORT/
+    ProxyPassReverse / http://$PROXY_TARGET:$PORT/
     ErrorLog \${APACHE_LOG_DIR}/$SERVICE-error.log
     CustomLog \${APACHE_LOG_DIR}/$SERVICE-access.log combined
 </VirtualHost>
@@ -274,7 +279,7 @@ EOF
   a2ensite "$SERVICE.conf" >/dev/null
   apache2ctl configtest
   if "${CTL[@]}" is-active --quiet apache2; then "${CTL[@]}" reload apache2; fi
-  ok "Apache vhost installed for http://$DOMAIN/ -> http://$HOST:$PORT/"
+  ok "Apache vhost installed for http://$DOMAIN/ -> http://$PROXY_TARGET:$PORT/"
 }
 
 install_logrotate() {
@@ -309,7 +314,7 @@ pid_alive() {
 
 port_responding() {
   local code
-  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 "http://$HOST:$PORT/" 2>/dev/null || true)"
+  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 "http://$CHECK_HOST:$PORT/" 2>/dev/null || true)"
   [ "$code" = "200" ]
 }
 
@@ -334,7 +339,7 @@ case "$COMMAND" in
     install_logrotate
     if [ -n "$DOMAIN" ]; then install_apache_vhost; fi
     echo
-    ok "Installation complete (mode: $MODE, URL: http://$HOST:$PORT/)"
+    ok "Installation complete (mode: $MODE, URL: $DISPLAY_URL)"
     info "Next: $0 enable && $0 start && $0 status"
     info "Logs: $0 logs -f   |   Backup: $0 backup   |   Health: $0 doctor"
     ;;
@@ -402,7 +407,7 @@ case "$COMMAND" in
         echo $! > "$PID_FILE"
       fi
     fi
-    wait_ready && ok "Website responding at http://$HOST:$PORT/" || die "Started but http://$HOST:$PORT/ is not responding; check '$0 logs'"
+    wait_ready && ok "Website responding at $DISPLAY_URL" || die "Started but $DISPLAY_URL is not responding; check '$0 logs'"
     ;;
 
   stop)
@@ -429,7 +434,7 @@ case "$COMMAND" in
       "$0" stop --port "$PORT" --host "$HOST" --mode "$MODE"
       "$0" start --port "$PORT" --host "$HOST" --mode "$MODE"
     fi
-    wait_ready && ok "Website responding at http://$HOST:$PORT/" || die "Restarted but http://$HOST:$PORT/ is not responding; check '$0 logs'"
+    wait_ready && ok "Website responding at $DISPLAY_URL" || die "Restarted but $DISPLAY_URL is not responding; check '$0 logs'"
     ;;
 
   status)
@@ -438,7 +443,7 @@ case "$COMMAND" in
     else
       if pid_alive; then ok "Running (PID $(cat "$PID_FILE"))"; else info "Stopped"; fi
     fi
-    if port_responding; then ok "HTTP 200 at http://$HOST:$PORT/"; else info "HTTP check failed at http://$HOST:$PORT/"; fi
+    if port_responding; then ok "HTTP 200 at $DISPLAY_URL"; else info "HTTP check failed at $DISPLAY_URL"; fi
     ;;
 
   logs)
@@ -475,7 +480,7 @@ case "$COMMAND" in
     command -v sqlite3 >/dev/null 2>&1 && ok "sqlite3 CLI available" || info "sqlite3 CLI missing (web app still works; scripted backups need it)"
     init_db
     [ -w "$ROOT/data" ] && [ -w "$LOG_DIR" ] && ok "Data and log directories writable" || die "Data/log directories not writable"
-    if port_responding; then ok "Live site returns HTTP 200 at http://$HOST:$PORT/"; else info "Site is not running on http://$HOST:$PORT/"; fi
+    if port_responding; then ok "Live site returns HTTP 200 at $DISPLAY_URL"; else info "Site is not running on $DISPLAY_URL"; fi
     ;;
 
   help)

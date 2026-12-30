@@ -46,7 +46,7 @@ The script runs `require_php` before installing, so missing requirements are rep
 | `user` | Non-root with an active `systemd --user` session | `~/.config/systemd/user/harbour-dental.service`, daily user crontab backup | `systemctl --user` |
 | `direct` | Non-root without a user systemd bus (or `--mode direct`) | PID file `data/service.pid`, `@reboot` crontab entry, daily backup crontab | `kill` / `crontab` |
 
-In every mode the website is served by PHP's built-in server using `public/router.php`, which keeps the app completely dependency-free. The public web root is always `public/`; `data/`, `src/`, `templates/`, `migrations/`, `docs/` and `scripts/` are never exposed.
+In every mode the website is served by PHP's built-in server using `public/router.php`, which keeps the app completely dependency-free. By default it binds to **`0.0.0.0:$PORT`** (all interfaces); restrict it with `--host 127.0.0.1` if needed. When `--domain` is used, Apache proxies to loopback (`127.0.0.1:$PORT`). The public web root is always `public/`; `data/`, `src/`, `templates/`, `migrations/`, `docs/` and `scripts/` are never exposed.
 
 On `install` the script:
 
@@ -148,7 +148,7 @@ Every command exits non-zero on failure, so they are safe to use in CI/CD or pro
 | Option | Default | Purpose |
 | --- | --- | --- |
 | `--port N` | `8080` (or `PORT`) | Service listening port |
-| `--host ADDR` | `127.0.0.1` (or `HOST`) | Bind address |
+| `--host ADDR` | `0.0.0.0` (or `HOST`) | Bind address (all interfaces; use `127.0.0.1` for loopback only) |
 | `--mode MODE` | `auto` | `auto`, `system`, `user`, `direct` |
 | `--domain NAME` | *(none)* | Install Apache reverse-proxy vhost for NAME (system mode) |
 | `--web-server S` | `auto` | `auto`, `apache2`, `none` (set `none` to skip Apache vhost) |

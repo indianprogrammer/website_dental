@@ -21,7 +21,7 @@ sqlite3 --version
 
 ```bash
 cd website_dental
-php -S localhost:8080 -t public public/router.php
+php -S 0.0.0.0:8080 -t public public/router.php
 ```
 
 Open:

@@ -18,7 +18,7 @@ The public web root is `public/`. Everything else (`src/`, `templates/`, `migrat
    sudo ./scripts/deploy.sh start
    sudo ./scripts/deploy.sh doctor
    ```
-   The service listens on `127.0.0.1:8080` by default; change it with `--port`. For Nginx/PHP-FPM instead, point the document root at `/var/www/website_dental/public`, route all non-file requests to `public/index.php` (`try_files $uri $uri/ /index.php?$query_string;`), and run `sudo ./scripts/deploy.sh install --web-server none`.
+   The service binds to `0.0.0.0:8080` (all interfaces) by default; change the port with `--port` or restrict to loopback with `--host 127.0.0.1`. Apache proxies to `127.0.0.1:8080`. For Nginx/PHP-FPM instead, point the document root at `/var/www/website_dental/public`, route all non-file requests to `public/index.php` (`try_files $uri $uri/ /index.php?$query_string;`), and run `sudo ./scripts/deploy.sh install --web-server none`.
 3. On the first request, `src/bootstrap.php` creates `data/clinic.sqlite`, applies migrations, and seeds settings, the owner user, treatments, practitioners, and FAQs.
 4. **Change the default owner password immediately** (see [Installation §3](INSTALLATION.md#3-seeded-owner-account)):
    - Default: `admin@x3m.in` / `admin`
