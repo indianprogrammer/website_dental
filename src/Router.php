@@ -33,7 +33,7 @@ final class Router
 
         if (!$handler) {
             http_response_code(404);
-            echo View::render('public/404.php', ['pageTitle' => 'Page not found']);
+            echo View::render('public/404.php', ['pageTitle' => 'Page not found', 'robots' => 'noindex,follow', 'settings' => clinic()]);
             return;
         }
 

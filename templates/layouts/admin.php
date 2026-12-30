@@ -1,10 +1,11 @@
 <?php $user = Auth::user(); ?>
 <!doctype html>
-<html lang="en-AU">
+<html lang="<?= e(site_setting('site_lang', 'en-US')) ?>">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <title><?= e($pageTitle ?? 'Admin') ?> · <?= e(clinic()['name'] ?? '') ?></title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -33,8 +34,14 @@
       ['/admin/treatments', 'Treatments'],
       ['/admin/practitioners', 'Practitioners'],
       ['/admin/faqs', 'FAQs'],
+      ['/admin/content', 'Site content'],
     ];
-    if ($user && $user['role'] === 'owner') $nav[] = ['/admin/settings', 'Clinic settings'];
+    if ($user && $user['role'] === 'owner') {
+      $nav[] = ['/admin/seo', 'SEO & metadata'];
+      $nav[] = ['/admin/settings', 'Clinic settings'];
+      $nav[] = ['/admin/users', 'Users & roles'];
+      $nav[] = ['/admin/system', 'System tools'];
+    }
     ?>
     <nav class="py-4 flex-1">
       <?php foreach ($nav as [$href, $label]): ?>

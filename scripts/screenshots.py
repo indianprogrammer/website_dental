@@ -154,6 +154,9 @@ def main():
             ('admin-leads.png', '/admin/leads'),
             ('admin-appointments.png', '/admin/appointments'),
             ('admin-cms.png', '/admin/treatments'),
+            ('admin-content.png', '/admin/content'),
+            ('admin-settings.png', '/admin/settings'),
+            ('admin-seo.png', '/admin/seo'),
         ]:
             load_and_settle(ws, base + path, 1440, 900)
             capture(ws, os.path.join(args.out, name))

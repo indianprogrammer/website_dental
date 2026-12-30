@@ -1,7 +1,7 @@
 <?php
-$bannerEyebrow = 'Fees & payment options';
-$bannerTitle = 'Clear costs, no surprises';
-$bannerText = "The figures below are indicative 'from' prices in Indian Rupees (₹). Your dentist will provide a personalised written treatment plan and exact fees before treatment begins.";
+$bannerEyebrow = content('fees_banner_eyebrow');
+$bannerTitle = content('fees_banner_title');
+$bannerText = content('fees_banner_text');
 $bannerBg = 'bg-tools';
 include __DIR__ . '/partials/page_banner.php';
 ?>
@@ -24,19 +24,19 @@ include __DIR__ . '/partials/page_banner.php';
   </div>
   <div class="grid md:grid-cols-2 gap-6 mt-10">
     <div class="card reveal">
-      <h2 class="font-serif text-xl font-semibold">Health funds &amp; CDBS</h2>
-      <p class="text-sm text-muted mt-2">We can provide itemised accounts for health fund claims. Eligible children may access benefits under the Child Dental Benefits Schedule (CDBS) — please contact us to confirm eligibility.</p>
+      <h2 class="font-serif text-xl font-semibold"><?= e(content('fees_funds_title')) ?></h2>
+      <p class="text-sm text-muted mt-2"><?= e(content('fees_funds_text')) ?></p>
     </div>
     <div class="card reveal" style="--d:90ms">
-      <h2 class="font-serif text-xl font-semibold">Payment options</h2>
-      <p class="text-sm text-muted mt-2">We'll discuss payment options with you before treatment starts. Ask our reception team for current arrangements.</p>
+      <h2 class="font-serif text-xl font-semibold"><?= e(content('fees_payment_title')) ?></h2>
+      <p class="text-sm text-muted mt-2"><?= e(content('fees_payment_text')) ?></p>
     </div>
   </div>
   <div class="mt-10 rounded-2xl bg-mist/70 border border-tide/10 p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
     <div>
-      <h2 class="font-serif text-2xl font-semibold">Request a personalised estimate</h2>
-      <p class="text-sm text-muted mt-1">Leave your contact details and we'll call to discuss your options.</p>
+      <h2 class="font-serif text-2xl font-semibold"><?= e(content('fees_cta_title')) ?></h2>
+      <p class="text-sm text-muted mt-1"><?= e(content('fees_cta_text')) ?></p>
     </div>
-    <button class="btn btn-primary shrink-0" type="button" x-data @click="$dispatch('open-callback')">Request a callback</button>
+    <button class="btn btn-primary shrink-0" type="button" x-data @click="$dispatch('open-callback')"><?= e(content('nav_callback')) ?></button>
   </div>
 </section>

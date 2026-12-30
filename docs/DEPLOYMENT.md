@@ -104,17 +104,18 @@ To restore:
 - [ ] Create separate `reception` accounts only for staff who need CRM access; remove unused accounts (`active = 0`).
 - [ ] Enforce HTTPS + HSTS; confirm session cookies are `Secure`, `HttpOnly`, `SameSite=Lax`.
 - [ ] Restrict `data/`, `src/`, `templates/`, `migrations/`, `docs/`, `scripts/` from web access.
-- [ ] Set `APP_URL` to the canonical HTTPS domain.
-- [ ] Configure `CLINIC_NOTIFY_EMAIL` and verify mail delivery; consider Turnstile for public forms.
+- [ ] Set the public **Site URL** in `/admin/seo` to the canonical HTTPS domain (or `APP_URL` as fallback).
+- [ ] Configure **Lead notification email** in `/admin/settings` (or `CLINIC_NOTIFY_EMAIL`) and verify mail delivery; consider Turnstile for public forms.
+- [ ] Verify `site_lang` (`en-US`), `site_locale` (`en_US`), `country_code` (`IN`), `timezone` (`Asia/Kolkata`) and ₹ currency in `/admin/settings`.
 - [ ] Schedule daily backups with off-site copy and test a restore.
 - [ ] Keep PHP and the OS patched; review `audit_logs` periodically.
-- [ ] Do not store sensitive medical histories in lead notes; keep the APP 5 collection notice visible on all forms.
+- [ ] Do not store sensitive medical histories in lead notes; keep the DPDP Act privacy collection notice visible on all forms.
 - [ ] Treat `public/uploads/` as user-generated content: validate file types (already restricted to JPG/PNG/WebP/AVIF, 5 MB max) and serve with `X-Content-Type-Options: nosniff`.
 
 ## 7. Smoke test after deployment
 
 1. `GET /` returns the homepage with local photos and no console/CDN errors.
-2. `GET /sitemap.php` lists your HTTPS URLs and `GET /robots.txt` is served.
+2. `GET /sitemap.xml` lists your HTTPS URLs, `GET /sitemap.php` redirects to it, and `GET /robots.txt` advertises it.
 3. `POST /lead` (via `/contact`) creates a lead in `/admin/leads`.
 4. `GET /book` loads slot options via `/book/slots`; submitting creates both a `Booked` lead and an `appointments` row; `.ics` download works.
 5. `GET /admin/login` shows the clean login page; signing in with the updated owner password shows the dashboard.

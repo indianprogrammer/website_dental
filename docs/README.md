@@ -1,11 +1,11 @@
 # Documentation & Screenshot Gallery
 
-Complete manuals for installing, using, operating and extending the Harbour Dental website & lead CRM.
+Complete manuals for installing, using, operating and extending the Harbour Dental Indian dental website, lead CRM and SEO toolkit.
 
 ## Manuals
 
 1. [Installation & setup guide](INSTALLATION.md) — requirements, first run, default login, environment variables, smoke test
-2. [User manual](USER_MANUAL.md) — public website, appointment booking, lead forms, admin dashboard, CRM pipeline, CMS
+2. [User manual](USER_MANUAL.md) — public website, appointment booking, lead forms, admin CRM/CMS, site content, settings & SEO
 3. [Deployment & operations guide](DEPLOYMENT.md) — HTTPS, backups, email/SMS, Turnstile, security checklist
 4. [Developer guide](DEVELOPER_GUIDE.md) — routes, schema, helpers, templates, caching, screenshot regeneration
 5. [Photography credits](../public/assets/img/clinic/CREDITS.txt) — sources and licences for all bundled images
@@ -37,6 +37,9 @@ All screenshots were captured from the live application with `scripts/screenshot
 | Lead pipeline | ![Admin leads](screenshots/admin-leads.png) |
 | Appointments schedule | ![Admin appointments](screenshots/admin-appointments.png) |
 | CMS — treatments | ![Admin CMS](screenshots/admin-cms.png) |
+| CMS — editable site content | ![Admin site content](screenshots/admin-content.png) |
+| Clinic settings, localisation & booking rules | ![Admin settings](screenshots/admin-settings.png) |
+| SEO settings & per-page metadata | ![Admin SEO](screenshots/admin-seo.png) |
 
 ## Regenerating screenshots
 

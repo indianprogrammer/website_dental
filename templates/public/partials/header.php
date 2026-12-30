@@ -9,23 +9,23 @@
       </span>
     </a>
     <nav class="hidden lg:flex items-center gap-7 text-sm font-medium" aria-label="Main navigation">
-      <a class="nav-link" href="/treatments">Treatments</a>
-      <a class="nav-link" href="/team">Our team</a>
-      <a class="nav-link" href="/fees">Fees</a>
-      <a class="nav-link" href="/contact">Contact</a>
-      <a class="btn btn-outline btn-sm" href="/book">Book an appointment</a>
-      <button class="btn btn-primary btn-sm" type="button" @click="$dispatch('open-callback')">Request a callback</button>
+      <a class="nav-link" href="/treatments"><?= e(content('nav_treatments')) ?></a>
+      <a class="nav-link" href="/team"><?= e(content('nav_team')) ?></a>
+      <a class="nav-link" href="/fees"><?= e(content('nav_fees')) ?></a>
+      <a class="nav-link" href="/contact"><?= e(content('nav_contact')) ?></a>
+      <?php if (site_flag('show_booking')): ?><a class="btn btn-outline btn-sm" href="/book"><?= e(content('nav_book')) ?></a><?php endif; ?>
+      <?php if (site_flag('show_callback_drawer')): ?><button class="btn btn-primary btn-sm" type="button" @click="$dispatch('open-callback')"><?= e(content('nav_callback')) ?></button><?php endif; ?>
     </nav>
     <div class="flex lg:hidden items-center gap-2 shrink-0">
-      <a class="text-xs sm:text-sm font-semibold text-tide whitespace-nowrap" href="tel:<?= e(clean_phone((string)$settings['phone'])) ?>"><span class="sm:hidden">Call</span><span class="hidden sm:inline"><?= e($settings['phone']) ?></span></a>
+      <a class="text-xs sm:text-sm font-semibold text-tide whitespace-nowrap" href="tel:<?= e(clean_phone((string)$settings['phone'])) ?>"><span class="sm:hidden"><?= e(content('mobile_call_label')) ?></span><span class="hidden sm:inline"><?= e($settings['phone']) ?></span></a>
       <button class="menu-btn" type="button" x-data @click="$dispatch('open-callback')" aria-label="Open menu and callback">☰</button>
     </div>
   </div>
   <div class="lg:hidden border-t border-line bg-white px-4 sm:px-5 py-2 flex items-center justify-between gap-1 text-xs whitespace-nowrap">
-    <a class="nav-link" href="/treatments">Treatments</a>
-    <a class="nav-link" href="/team">Team</a>
-    <a class="nav-link" href="/fees">Fees</a>
-    <a class="nav-link" href="/contact">Contact</a>
-    <a class="nav-link font-semibold text-tide" href="/book">Book</a>
+    <a class="nav-link" href="/treatments"><?= e(content('nav_treatments')) ?></a>
+    <a class="nav-link" href="/team"><?= e(content('nav_team_short')) ?></a>
+    <a class="nav-link" href="/fees"><?= e(content('nav_fees')) ?></a>
+    <a class="nav-link" href="/contact"><?= e(content('nav_contact')) ?></a>
+    <?php if (site_flag('show_booking')): ?><a class="nav-link font-semibold text-tide" href="/book"><?= e(content('nav_book_short')) ?></a><?php endif; ?>
   </div>
 </header>

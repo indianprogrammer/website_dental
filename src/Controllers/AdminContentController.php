@@ -25,19 +25,21 @@ final class AdminContentController
                 : (string)($existingHours[$day] ?? '');
         }
         $existingSocials = json_decode((string)($cur['socials_json'] ?? '{}'), true) ?: [];
-        $socials = [
-            'instagram' => array_key_exists('instagram', $_POST) ? sanitize_text($_POST['instagram'], 200) : (string)($existingSocials['instagram'] ?? ''),
-            'facebook' => array_key_exists('facebook', $_POST) ? sanitize_text($_POST['facebook'], 200) : (string)($existingSocials['facebook'] ?? ''),
-        ];
+        $socials = $existingSocials;
+        foreach (['instagram','facebook','linkedin','youtube','google_business'] as $network) {
+            if (array_key_exists($network, $_POST)) {
+                $socials[$network] = sanitize_text($_POST[$network], 250);
+            }
+        }
         $postVal = function (string $key, int $max = 200) use ($cur): string {
             return array_key_exists($key, $_POST)
                 ? sanitize_text($_POST[$key], $max)
                 : (string)($cur[$key] ?? '');
         };
-        $stmt = Database::pdo()->prepare("UPDATE clinic_settings SET name=?, abn=?, phone=?, emergency_phone=?, email=?, address_line=?, suburb=?, state=?, postcode=?, hours_json=?, map_url=?, booking_url=?, socials_json=?, updated_at=datetime('now') WHERE id=1");
+        $stmt = Database::pdo()->prepare("UPDATE clinic_settings SET name=?, registration_no=?, phone=?, emergency_phone=?, email=?, address_line=?, suburb=?, state=?, postcode=?, hours_json=?, map_url=?, booking_url=?, socials_json=?, updated_at=datetime('now') WHERE id=1");
         $stmt->execute([
             $name,
-            $postVal('abn', 40),
+            $postVal('registration_no', 40),
             $postVal('phone', 40),
             $postVal('emergency_phone', 40),
             $postVal('email', 120),
@@ -48,8 +50,30 @@ final class AdminContentController
             json_encode($hours, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             $postVal('map_url', 300),
             $postVal('booking_url', 300),
-            json_encode($socials, JSON_UNESCAPED_SLASHES),
+            json_encode($socials, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         ]);
+
+        // Save site configuration fields posted under site[key]
+        $siteInput = is_array($_POST['site'] ?? null) ? $_POST['site'] : [];
+        $checkboxes = ['map_enabled','show_mobile_bar','show_callback_drawer','show_booking','show_staff_login','booking_closed_sunday'];
+        $stmtSite = Database::pdo()->prepare('INSERT INTO site_settings (key, value, updated_at) VALUES (?,?,datetime(\'now\')) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at');
+        foreach ($checkboxes as $cbKey) {
+            if (!array_key_exists($cbKey, $siteInput)) $siteInput[$cbKey] = '0';
+        }
+        foreach (site_setting_defaults() as $key => $default) {
+            if (!array_key_exists($key, $siteInput)) continue;
+            $val = in_array($key, $checkboxes, true)
+                ? (!empty($siteInput[$key]) ? '1' : '0')
+                : sanitize_text((string)$siteInput[$key], $key === 'booking_time_label' ? 80 : 300);
+            if ($key === 'site_url') {
+                $val = rtrim($val, '/');
+                if ($val !== '' && !preg_match('#^https?://#i', $val)) $val = 'https://' . $val;
+            }
+            if ($key === 'booking_slot_minutes') $val = (string)max(10, min(120, (int)$val ?: 30));
+            if ($key === 'booking_days_ahead') $val = (string)max(1, min(365, (int)$val ?: 60));
+            $stmtSite->execute([$key, $val]);
+        }
+
         Cache::flush();
         audit('settings_updated', 'clinic_settings', 1);
         flash('success', 'Settings saved.');
@@ -154,7 +178,7 @@ final class AdminContentController
         $name = sanitize_text($_POST['name'] ?? '', 120);
         if ($name === '') { flash('error', 'Name is required.'); redirect($id ? "/admin/practitioners/$id/edit" : '/admin/practitioners/new'); }
         $role = sanitize_text($_POST['role'] ?? '', 80);
-        $ahpra = sanitize_text($_POST['ahpra_ref'] ?? '', 60);
+        $registrationRef = sanitize_text($_POST['registration_ref'] ?? '', 60);
         $bio = trim((string)($_POST['bio_md'] ?? ''));
         $sort = (int)($_POST['sort_order'] ?? 0);
         $active = isset($_POST['is_active']) ? 1 : 0;
@@ -163,13 +187,13 @@ final class AdminContentController
         if ($upload) $photo = $upload;
         $pdo = Database::pdo();
         if ($id) {
-            $stmt = $pdo->prepare("UPDATE practitioners SET name=?, role=?, ahpra_ref=?, bio_md=?, photo_path=?, sort_order=?, is_active=? WHERE id=?");
-            $stmt->execute([$name,$role,$ahpra,$bio,$photo,$sort,$active,$id]);
+            $stmt = $pdo->prepare("UPDATE practitioners SET name=?, role=?, registration_ref=?, bio_md=?, photo_path=?, sort_order=?, is_active=? WHERE id=?");
+            $stmt->execute([$name,$role,$registrationRef,$bio,$photo,$sort,$active,$id]);
             audit('practitioner_updated', 'practitioner', $id);
             flash('success', 'Practitioner updated.');
         } else {
-            $stmt = $pdo->prepare("INSERT INTO practitioners (name,role,ahpra_ref,bio_md,photo_path,sort_order,is_active) VALUES (?,?,?,?,?,?,?)");
-            $stmt->execute([$name,$role,$ahpra,$bio,$photo,$sort,$active]);
+            $stmt = $pdo->prepare("INSERT INTO practitioners (name,role,registration_ref,bio_md,photo_path,sort_order,is_active) VALUES (?,?,?,?,?,?,?)");
+            $stmt->execute([$name,$role,$registrationRef,$bio,$photo,$sort,$active]);
             $id = (int)$pdo->lastInsertId();
             audit('practitioner_created', 'practitioner', $id);
             flash('success', 'Practitioner created.');

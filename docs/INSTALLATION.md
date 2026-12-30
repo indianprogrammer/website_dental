@@ -31,15 +31,18 @@ Open:
 | http://localhost:8080/ | Public homepage |
 | http://localhost:8080/book | Online appointment booking |
 | http://localhost:8080/admin/login | Staff portal login |
-| http://localhost:8080/sitemap.php | XML sitemap |
+| http://localhost:8080/sitemap.xml | XML sitemap |
 | http://localhost:8080/robots.txt | Crawler directives |
+| http://localhost:8080/admin/content | Editable public copy |
+| http://localhost:8080/admin/seo | SEO settings & per-page metadata |
 
 On first request the bootstrap automatically:
 
 1. Creates `data/` and `data/cache/`
 2. Opens `data/clinic.sqlite` with `journal_mode=WAL`, `busy_timeout=5000`, `foreign_keys=ON`
-3. Applies `migrations/001_init.sql` and `migrations/002_appointments.sql` (idempotent `CREATE TABLE IF NOT EXISTS`)
-4. Seeds `clinic_settings`, `users`, `treatments`, `practitioners`, `faqs` on an empty database
+3. Applies `migrations/*.sql` idempotently, including `003_site_config.sql` and `004_india_localisation.sql` (upgrades legacy Australian-seeded databases to Indian localisation)
+4. Seeds `clinic_settings`, `users`, `treatments`, `practitioners`, `faqs`, `site_settings`, `site_content` and `page_seo` on an empty database (Indian defaults: `en-US`, `Asia/Kolkata`, `IN`, ₹, sample Bengaluru address)
+5. Runs `Database::upgradeSchema()` to rename legacy columns (`price_from_aud` → `price_from_inr`, `abn` → `registration_no`, `ahpra_ref` → `registration_ref`)
 
 ![Homepage](screenshots/home-desktop.png)
 
@@ -61,7 +64,7 @@ $db->prepare("UPDATE users SET password_hash = ? WHERE email = ?")->execute([$ha
 echo "Updated\n";'
 ```
 
-Create additional staff accounts (e.g. reception) directly in the `users` table using an Argon2id hash, or add a user-management screen (see [Developer guide](DEVELOPER_GUIDE.md)).
+Create additional staff accounts (e.g. reception) in `/admin/users`, or directly in the `users` table using an Argon2id hash (see [Developer guide](DEVELOPER_GUIDE.md)).
 
 ## 4. Environment variables (optional)
 
@@ -69,7 +72,7 @@ Set these in the web server environment (or export before `php -S`):
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `APP_URL` | `http://localhost:8080` | Canonical URLs in meta tags, JSON-LD, sitemap and ICS |
+| `APP_URL` | `http://localhost:8080` | Fallback canonical URLs; database `site_url` in `/admin/seo` takes precedence |
 | `TURNSTILE_SITE_KEY` | *(unset)* | Cloudflare Turnstile site key for lead forms |
 | `TURNSTILE_SECRET` | *(unset)* | Cloudflare Turnstile secret for server-side verification |
 | `CLINIC_NOTIFY_EMAIL` | *(unset)* | Reception email for new lead/booking notifications (PHP `mail()`) |
@@ -94,7 +97,7 @@ website_dental/
 ├── public/                     # Web root (only this directory is served)
 │   ├── index.php               # Front controller / route declarations
 │   ├── router.php              # Built-in PHP server static-file router
-│   ├── robots.txt, sitemap.php # SEO
+│   ├── index.php               # Dynamic /robots.txt, /sitemap.xml, /sitemap.php routes
 │   ├── assets/css/app.css      # Custom styles, photo layers, motion
 │   ├── assets/js/app.js        # Scroll reveals, HTMX hooks, header state
 │   ├── assets/img/clinic/      # Local AVIF/WebP/JPEG photos + CREDITS.txt

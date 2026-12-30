@@ -6,7 +6,7 @@
   <div class="grid sm:grid-cols-2 gap-4">
     <div><label class="form-label">Name *</label><input class="form-input" name="name" required value="<?= e((string)($p['name'] ?? '')) ?>"></div>
     <div><label class="form-label">Role</label><input class="form-input" name="role" value="<?= e((string)($p['role'] ?? '')) ?>"></div>
-    <div><label class="form-label">AHPRA registration reference</label><input class="form-input" name="ahpra_ref" value="<?= e((string)($p['ahpra_ref'] ?? '')) ?>"></div>
+    <div><label class="form-label">Dental Council / State registration number</label><input class="form-input" name="registration_ref" value="<?= e((string)($p['registration_ref'] ?? '')) ?>"></div>
     <div><label class="form-label">Sort order</label><input class="form-input" name="sort_order" type="number" value="<?= e((string)($p['sort_order'] ?? 0)) ?>"></div>
   </div>
   <div><label class="form-label">Bio (Markdown)</label><textarea class="form-input font-mono text-sm" name="bio_md" rows="8"><?= e((string)($p['bio_md'] ?? '')) ?></textarea></div>

@@ -1,7 +1,7 @@
 <?php
-$bannerEyebrow = 'Treatments';
-$bannerTitle = 'Thoughtful dentistry, tailored to you';
-$bannerText = 'Explore our services below. Every treatment starts with a conversation about your goals and a clear explanation of your options.';
+$bannerEyebrow = content('treatments_banner_eyebrow');
+$bannerTitle = content('treatments_banner_title');
+$bannerText = content('treatments_banner_text');
 $bannerBg = 'bg-care';
 include __DIR__ . '/partials/page_banner.php';
 ?>
@@ -25,7 +25,7 @@ include __DIR__ . '/partials/page_banner.php';
     <?php endforeach; ?>
   </div>
   <div class="mt-12 rounded-2xl bg-white border border-line p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-    <div><h2 class="font-serif text-xl font-semibold">Not sure which treatment you need?</h2><p class="text-sm text-muted mt-1">Book a check-up and we'll talk through the options together.</p></div>
-    <a class="btn btn-primary btn-sm shrink-0" href="/book">Book an appointment</a>
+    <div><h2 class="font-serif text-xl font-semibold"><?= e(content('treatments_cta_title')) ?></h2><p class="text-sm text-muted mt-1"><?= e(content('treatments_cta_text')) ?></p></div>
+    <?php if (site_flag('show_booking')): ?><a class="btn btn-primary btn-sm shrink-0" href="/book"><?= e(content('nav_book')) ?></a><?php endif; ?>
   </div>
 </section>

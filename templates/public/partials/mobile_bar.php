@@ -1,10 +1,10 @@
 <?php $settings = $settings ?? clinic(); ?>
 <div class="mobile-bar lg:hidden">
-  <a class="mobile-call" href="tel:<?= e(clean_phone((string)$settings['phone'])) ?>">Call</a>
+  <a class="mobile-call" href="tel:<?= e(clean_phone((string)$settings['phone'])) ?>"><?= e(content('mobile_call_label')) ?></a>
   <?php
   $class = 'mobile-nav';
-  $label = 'Navigate';
+  $label = content('mobile_nav_label');
   include __DIR__ . '/navigate_button.php';
   ?>
-  <button class="mobile-callback" type="button" x-data @click="$dispatch('open-callback')">Callback</button>
+  <button class="mobile-callback" type="button" x-data @click="$dispatch('open-callback')"><?= e(content('mobile_callback_label')) ?></button>
 </div>

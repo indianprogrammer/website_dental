@@ -87,11 +87,11 @@ function public_rows(string $key, string $sql, array $params = []): array
     });
 }
 
-/** Format an indicative "from" price in Indian rupees (₹). */
+/** Format an indicative "from" price using the configured currency symbol. */
 function format_inr(int|float|string|null $amount): string
 {
     if ($amount === null || $amount === '' || (int)$amount <= 0) return '';
-    return '₹' . number_format((int)$amount);
+    return site_setting('currency_symbol', '₹') . number_format((int)$amount);
 }
 
 /** Full clinic address derived from clinic_settings. */
@@ -114,15 +114,22 @@ function clinic_address(?array $settings = null): string
 function clinic_map_url(?array $settings = null): array
 {
     $s = $settings ?? clinic();
-    $encoded = rawurlencode(clinic_address($s));
+    $lat = trim(site_setting('geo_latitude'));
+    $lng = trim(site_setting('geo_longitude'));
+    $hasCoords = is_numeric($lat) && is_numeric($lng) && $lat !== '' && $lng !== '';
+    $destination = $hasCoords ? ($lat . ',' . $lng) : clinic_address($s);
+    $encoded = rawurlencode($destination);
     $label = rawurlencode((string)($s['name'] ?? 'Clinic'));
     $geoQuery = str_replace('%2C', ',', $encoded);
+    $customEmbed = trim(site_setting('map_embed_url'));
     return [
         'query' => $encoded,
-        'embed' => 'https://maps.google.com/maps?q=' . $encoded . '&output=embed',
-        'google' => 'https://www.google.com/maps/search/?api=1&query=' . $encoded,
+        'embed' => $customEmbed !== '' ? $customEmbed : 'https://maps.google.com/maps?q=' . $encoded . '&output=embed',
+        'google' => !empty($s['map_url']) ? (string)$s['map_url'] : 'https://www.google.com/maps/search/?api=1&query=' . $encoded,
         'directions' => 'https://www.google.com/maps/dir/?api=1&destination=' . $encoded,
-        'android' => 'geo:0,0?q=' . $geoQuery . '(' . $label . ')',
+        'android' => $hasCoords
+            ? 'geo:' . $lat . ',' . $lng . '?q=' . $lat . ',' . $lng . '(' . $label . ')'
+            : 'geo:0,0?q=' . $geoQuery . '(' . $label . ')',
         'ios' => 'https://maps.apple.com/?daddr=' . $encoded . '&dirflg=d',
     ];
 }
@@ -154,11 +161,9 @@ function is_valid_mobile(string $phone): bool
 {
     $phone = trim($phone);
     $digits = preg_replace('/\D/', '', $phone) ?? '';
-    // Australian mobiles: 04xx xxx xxx or +61 4xx xxx xxx
-    if (preg_match('/^04\d{8}$/', $digits) || preg_match('/^614\d{8}$/', $digits)) return true;
     // Indian mobiles: 9/8/7/6xxxxxxxx or +91 9/8/7/6xxxxxxxx
     if (preg_match('/^[6-9]\d{9}$/', $digits) || preg_match('/^91[6-9]\d{9}$/', $digits)) return true;
-    // International mobile numbers with country code (e.g. +64 21 123 4567)
+    // International mobile numbers with country code (e.g. +1 415 555 2671)
     if (str_starts_with($phone, '+') && strlen($digits) >= 8 && strlen($digits) <= 15) return true;
     return false;
 }

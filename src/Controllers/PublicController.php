@@ -10,9 +10,10 @@ final class PublicController
         $practitioners = public_rows('practitioners_all', "SELECT * FROM practitioners WHERE is_active = 1 ORDER BY sort_order, name");
         $faqs = public_rows('faqs_general', "SELECT * FROM faqs WHERE treatment_id IS NULL ORDER BY sort_order, id");
         echo View::render('public/home.php', compact('settings', 'treatments', 'practitioners', 'faqs') + [
-            'pageTitle' => $settings['name'] . ' | Geelong Dentist',
-            'metaDesc' => 'Gentle, modern dental care in Geelong. Book online or request a callback for implants, veneers, Invisalign, emergency care and more.',
+            'pageTitle' => '{clinic} | Dentist in {suburb}',
+            'metaDesc' => 'Gentle, modern dental care in {suburb}. Book online or request a callback for implants, veneers, Invisalign, emergency care and more.',
             'canonical' => '/',
+            'breadcrumbs' => [['name' => 'Home', 'url' => '/']],
         ]);
     }
 
@@ -21,9 +22,10 @@ final class PublicController
         $settings = clinic();
         $treatments = public_rows('treatments_all', "SELECT * FROM treatments WHERE is_published = 1 ORDER BY sort_order, title");
         echo View::render('public/treatments.php', compact('settings', 'treatments') + [
-            'pageTitle' => 'Dental Treatments | ' . $settings['name'],
-            'metaDesc' => 'Explore dental treatments at ' . $settings['name'] . '. Clear information, personalised care, and easy booking.',
+            'pageTitle' => 'Dental Treatments | {clinic}',
+            'metaDesc' => 'Explore dental treatments at {clinic}. Clear information, personalised care, and easy booking.',
             'canonical' => '/treatments',
+            'breadcrumbs' => [['name' => 'Home', 'url' => '/'], ['name' => 'Treatments', 'url' => '/treatments']],
         ]);
     }
 
@@ -38,9 +40,14 @@ final class PublicController
         }
         $faqs = public_rows('faqs_treatment_' . (int)$treatment['id'], "SELECT * FROM faqs WHERE treatment_id = ? ORDER BY sort_order, id", [(int)$treatment['id']]);
         echo View::render('public/treatment_detail.php', compact('settings', 'treatment', 'faqs') + [
-            'pageTitle' => $treatment['seo_title'] ?: ($treatment['title'] . ' | ' . $settings['name']),
+            'pageTitle' => $treatment['seo_title'] ?: ($treatment['title'] . ' | {clinic}'),
             'metaDesc' => $treatment['seo_desc'] ?: $treatment['summary'],
             'canonical' => '/treatments/' . $treatment['slug'],
+            'breadcrumbs' => [
+                ['name' => 'Home', 'url' => '/'],
+                ['name' => 'Treatments', 'url' => '/treatments'],
+                ['name' => (string)$treatment['title'], 'url' => '/treatments/' . $treatment['slug']],
+            ],
         ]);
     }
 
@@ -49,9 +56,10 @@ final class PublicController
         $settings = clinic();
         $practitioners = public_rows('practitioners_all', "SELECT * FROM practitioners WHERE is_active = 1 ORDER BY sort_order, name");
         echo View::render('public/practitioners.php', compact('settings', 'practitioners') + [
-            'pageTitle' => 'Our Team | ' . $settings['name'],
-            'metaDesc' => 'Meet the friendly dental team at ' . $settings['name'] . '. Qualified practitioners focused on your comfort and care.',
+            'pageTitle' => 'Our Team | {clinic}',
+            'metaDesc' => 'Meet the friendly dental team at {clinic}. Qualified practitioners focused on your comfort and care.',
             'canonical' => '/team',
+            'breadcrumbs' => [['name' => 'Home', 'url' => '/'], ['name' => 'Our team', 'url' => '/team']],
         ]);
     }
 
@@ -60,9 +68,10 @@ final class PublicController
         $settings = clinic();
         $treatments = public_rows('treatments_all', "SELECT * FROM treatments WHERE is_published = 1 ORDER BY sort_order, title");
         echo View::render('public/fees.php', compact('settings', 'treatments') + [
-            'pageTitle' => 'Fees & Payment Options | ' . $settings['name'],
-            'metaDesc' => 'Transparent dental fees and payment options at ' . $settings['name'] . '. Contact us for a personalised estimate.',
+            'pageTitle' => 'Fees & Payment Options | {clinic}',
+            'metaDesc' => 'Transparent dental fees and payment options at {clinic}. Contact us for a personalised estimate.',
             'canonical' => '/fees',
+            'breadcrumbs' => [['name' => 'Home', 'url' => '/'], ['name' => 'Fees', 'url' => '/fees']],
         ]);
     }
 
@@ -71,9 +80,10 @@ final class PublicController
         $settings = clinic();
         $treatments = public_rows('treatments_all', "SELECT * FROM treatments WHERE is_published = 1 ORDER BY sort_order, title");
         echo View::render('public/contact.php', compact('settings', 'treatments') + [
-            'pageTitle' => 'Contact & Book | ' . $settings['name'],
-            'metaDesc' => 'Contact ' . $settings['name'] . ' in ' . $settings['suburb'] . '. Request a callback or book an appointment online.',
+            'pageTitle' => 'Contact & Book | {clinic}',
+            'metaDesc' => 'Contact {clinic} in {suburb}. Request a callback or book an appointment online.',
             'canonical' => '/contact',
+            'breadcrumbs' => [['name' => 'Home', 'url' => '/'], ['name' => 'Contact', 'url' => '/contact']],
         ]);
     }
 
@@ -81,9 +91,10 @@ final class PublicController
     {
         $settings = clinic();
         echo View::render('public/privacy.php', compact('settings') + [
-            'pageTitle' => 'Privacy Policy | ' . $settings['name'],
-            'metaDesc' => 'Privacy policy and collection notice for ' . $settings['name'] . '.',
+            'pageTitle' => 'Privacy Policy | {clinic}',
+            'metaDesc' => 'Privacy policy and collection notice for {clinic}.',
             'canonical' => '/privacy',
+            'breadcrumbs' => [['name' => 'Home', 'url' => '/'], ['name' => 'Privacy Policy', 'url' => '/privacy']],
         ]);
     }
 
@@ -91,9 +102,10 @@ final class PublicController
     {
         $settings = clinic();
         echo View::render('public/thanks.php', compact('settings') + [
-            'pageTitle' => 'Thank you | ' . $settings['name'],
-            'metaDesc' => 'Thanks for contacting ' . $settings['name'] . '.',
+            'pageTitle' => 'Thank you | {clinic}',
+            'metaDesc' => 'Thanks for contacting {clinic}.',
             'canonical' => '/thanks',
+            'robots' => 'noindex,follow',
         ]);
     }
 
@@ -140,7 +152,7 @@ final class PublicController
         }
 
         // Turnstile verification (optional if not configured)
-        $turnstileSecret = $GLOBALS['config']['turnstile_secret'] ?? '';
+        $turnstileSecret = app_setting('turnstile_secret');
         if ($turnstileSecret !== '') {
             $token = (string)($_POST['cf-turnstile-response'] ?? '');
             if ($token === '' || !self::verifyTurnstile($token, $turnstileSecret, $ip)) {
@@ -199,7 +211,8 @@ final class PublicController
 
     private static function notifyReception(int $leadId, string $name, string $phone, string $priority, string $treatment): void
     {
-        $to = $GLOBALS['config']['mail_to'] ?? '';
+        $settings = clinic();
+        $to = app_setting('notify_email') ?: (string)($settings['email'] ?? '');
         if ($to === '') return;
         $subject = ($priority === 'high' ? '[HIGH PRIORITY] ' : '') . 'New dental lead #' . $leadId;
         $body = "New lead received\n\nName: {$name}\nPhone: {$phone}\nPriority: {$priority}\nTreatment: {$treatment}\n\nLog in to the admin panel to follow up.";

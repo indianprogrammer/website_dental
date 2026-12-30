@@ -39,7 +39,7 @@ $phone = $settings['emergency_phone'] ?: $settings['phone'];
       <?php if ($isEmergency): ?>
         <div class="rounded-2xl bg-coral/10 border border-coral/30 p-6 mb-4">
           <p class="text-xs uppercase tracking-widest font-semibold text-coral">Urgent dental care</p>
-          <p class="text-sm mt-2 text-ink">Need to speak with us now? Call our emergency line. If you have severe swelling, difficulty breathing, or serious trauma, seek urgent medical attention.</p>
+          <p class="text-sm mt-2 text-ink"><?= e(content('treatment_emergency_text')) ?></p>
           <div class="flex flex-col sm:flex-row gap-2 mt-4">
             <a class="btn btn-primary flex-1" href="tel:<?= e(clean_phone((string)$phone)) ?>">Call <?= e($phone) ?></a>
             <a class="btn btn-outline flex-1" href="/book">Book a slot</a>
@@ -48,8 +48,8 @@ $phone = $settings['emergency_phone'] ?: $settings['phone'];
       <?php endif; ?>
       <div class="card reveal">
         <p class="eyebrow">Enquire about <?= e($treatment['title']) ?></p>
-        <h2 class="font-serif text-2xl font-semibold mt-1">Let's talk it through</h2>
-        <p class="text-sm text-muted mt-2 mb-5">Request a callback and we'll answer your questions and help you book a consultation.</p>
+        <h2 class="font-serif text-2xl font-semibold mt-1"><?= e(content('treatment_enquire_title')) ?></h2>
+        <p class="text-sm text-muted mt-2 mb-5"><?= e(content('treatment_enquire_text')) ?></p>
         <?php
         $formType = 'treatment';
         $defaultTreatment = $treatment['slug'];

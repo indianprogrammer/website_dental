@@ -14,7 +14,7 @@ HTTP request
           session_start (HttpOnly, SameSite=Lax, Secure on HTTPS)
           src/config.php, helpers.php, Database.php, Router.php,
           Csrf.php, Auth.php, View.php, Cache.php
-          Database::init()  → migrations/*.sql + seedIfEmpty()
+          Database::init()  → migrations/*.sql + upgradeSchema() + seedDefaults()
           Cache::init(data/cache)
       → require controllers
       → Router::dispatch(method, path)
@@ -48,7 +48,7 @@ All routes are declared in `public/index.php`. Dynamic placeholders `{slug}` and
 | POST | `/book` | `BookingController::submit` |
 | GET | `/book/confirmed/{id}` | `BookingController::confirmed` |
 | GET | `/book/ics/{id}` | `BookingController::ics` (`.ics` download) |
-| GET | `/sitemap.php`, `/robots.txt` | Direct PHP / static files |
+| GET | `/robots.txt`, `/sitemap.xml`, `/sitemap.php` | `SeoController::robots` / `sitemap` / `legacySitemap` (dynamic from DB) |
 
 ### Admin
 
@@ -64,6 +64,10 @@ All routes are declared in `public/index.php`. Dynamic placeholders `{slug}` and
 | GET | `/admin/appointments` | `AdminController::appointments` | any user |
 | POST | `/admin/appointments/{id}` | `AdminController::updateAppointment` | any user |
 | GET/POST | `/admin/settings` | `AdminContentController::settings` / `saveSettings` | view: any, save: `owner` |
+| GET/POST | `/admin/content` | `AdminSiteController::content` / `saveContent` | any user |
+| GET/POST | `/admin/seo` | `AdminSiteController::seo` / `saveSeo` | `owner` |
+| GET/POST | `/admin/users` | `AdminSiteController::users` / `saveUser` | `owner` |
+| GET/POST | `/admin/system` | `AdminSiteController::system` / `systemAction` | `owner` |
 | GET/POST | `/admin/treatments`, `/admin/treatments/new` | list / create | any user |
 | GET/POST | `/admin/treatments/{id}/edit` | edit / save | any user |
 | POST | `/admin/treatments/{id}/delete` | delete | any user |
@@ -77,14 +81,17 @@ Every POST calls `Csrf::requireValid()` (returns HTTP 419 on mismatch, or an HTM
 
 ## 3. Database schema
 
-SQLite 3 in WAL mode with `busy_timeout=5000`, `foreign_keys=ON`, `synchronous=NORMAL`. Schema lives in `migrations/001_init.sql` and `migrations/002_appointments.sql`; `Database::migrate()` runs every `*.sql` file idempotently on each boot, and `Database::upgradeSchema()` renames the legacy `price_from_aud` column to `price_from_inr` on older databases.
+SQLite 3 in WAL mode with `busy_timeout=5000`, `foreign_keys=ON`, `synchronous=NORMAL`. Schema lives in `migrations/*.sql` (`001_init.sql`, `002_appointments.sql`, `003_site_config.sql`, `004_india_localisation.sql`); `Database::migrate()` runs every `*.sql` file idempotently on each boot, and `Database::upgradeSchema()` renames legacy columns (`price_from_aud` → `price_from_inr`, `abn` → `registration_no`, `ahpra_ref` → `registration_ref`) and converts one-time legacy Australian seed text to Indian localisation.
 
 | Table | Purpose |
 | --- | --- |
-| `clinic_settings` | Single row (`id=1`): clinic profile, `hours_json`, `map_url`, `booking_url`, `socials_json` |
+| `clinic_settings` | Single row (`id=1`): clinic profile, `registration_no`, `hours_json`, `map_url`, `booking_url`, `socials_json` |
+| `site_settings` | Key/value configuration: localisation (`site_lang=en-US`, `site_locale=en_US`, `country_code=IN`, `timezone=Asia/Kolkata`), ₹ currency, SEO/robots/sitemap/schema, verification, analytics, booking rules, display toggles, Turnstile |
 | `users` | Staff accounts: `name`, `email` (unique), `password_hash` (Argon2id), `role` (`owner`/`reception`), `active`, `last_login_at` |
 | `treatments` | `slug`, `title`, `category`, `summary`, `body_md`, `price_from_inr`, `hero_image`, SEO fields, `is_published`, `sort_order` |
-| `practitioners` | `name`, `role`, `ahpra_ref`, `bio_md`, `photo_path`, `sort_order`, `is_active` |
+| `practitioners` | `name`, `role`, `registration_ref`, `bio_md`, `photo_path`, `sort_order`, `is_active` |
+| `site_content` | Key/value editable public copy (all headings, notices, CTAs, privacy policy) |
+| `page_seo` | Per-route `meta_title`, `meta_desc`, `og_title`, `og_desc`, `og_type`, `robots`, `canonical` |
 | `faqs` | Optional `treatment_id` FK (NULL = general), `question`, `answer_md`, `sort_order` |
 | `leads` | `full_name`, `phone`, `email`, `treatment_slug`, `preferred_window`, `priority` (`normal`/`high`), `status` (`New`/`Attempted Contact`/`Contacted`/`Booked`/`Lost`), `lost_reason`, `assigned_to`, `next_followup_at`, `source_page`, `utm_source`, `utm_medium`, `utm_campaign`, `message` |
 | `lead_activities` | `lead_id`, `user_id`, `type` (`note`/`call`/`status_change`), `content`, `created_at` |
@@ -92,7 +99,7 @@ SQLite 3 in WAL mode with `busy_timeout=5000`, `foreign_keys=ON`, `synchronous=N
 | `audit_logs` | `user_id`, `action`, `entity_type`, `entity_id`, `meta_json`, `created_at` |
 | `rate_limits` | `key`, `hits`, `window_start` — SQLite-backed sliding windows for login/lead/booking limits |
 
-**Seeding:** `Database::seedIfEmpty()` inserts defaults for `clinic_settings`, `users`, `treatments`, `practitioners`, and `faqs` only when each table is empty. Seeded clinic contact: `+918770375201` / `indianprogrammer.in@gmail.com`. Seeded owner login: `admin@x3m.in` / `admin` (Argon2id hash in `src/Database.php`).
+**Seeding:** `Database::seedIfEmpty()` inserts Indian defaults for `clinic_settings` (sample Bengaluru address), `users`, `treatments`, `practitioners`, and `faqs` only when each table is empty; `Database::seedDefaults()` inserts `site_settings`, `site_content` and `page_seo` idempotently. Seeded clinic contact: `+918770375201` / `indianprogrammer.in@gmail.com`. Seeded owner login: `admin@x3m.in` / `admin` (Argon2id hash in `src/Database.php`).
 
 **Map & mobile navigation:** `clinic_address()` builds the full address from `clinic_settings`; `clinic_map_url()` produces the Google Maps embed, Google Maps search/directions, Android `geo:` intent, and iOS `maps.apple.com` directions URL. `templates/public/partials/navigate_button.php` renders a link with `data-navigate`, and `public/assets/js/app.js` switches to the Android `geo:` URI or iOS Apple Maps universal link based on the user agent (desktop keeps the Google Maps directions link). The contact page embeds the map in `.map-frame` and the sticky mobile bar exposes Call / Navigate / Callback.
 
@@ -117,18 +124,19 @@ $stmt->execute(["Reception", "reception@example.com", password_hash("StrongPassw
 | `e`, `redirect`, `flash`, `flashes`, `old`, `set_old` | `src/helpers.php` | Escaping, redirects, one-time session messages, form repopulation |
 | `clinic`, `setting`, `public_rows` | `src/helpers.php` | Cached settings and public query reads |
 | `clinic_address`, `clinic_map_url` | `src/helpers.php` | Address string and Google/Apple/Android map URLs derived from `clinic_settings` |
-| `format_inr` | `src/helpers.php` | Formats indicative treatment prices as `₹<amount>` |
+| `format_inr` | `src/helpers.php` | Formats indicative treatment prices as `<currency_symbol><amount>` (default `₹`) |
+| `site_setting`, `site_flag`, `content`, `content_html`, `content_lines`, `seo_meta`, `structured_data`, `robots_txt`, `sitemap_xml`, `seo_checks` | `src/Seo.php` | Database-backed configuration, editable copy and SEO output |
 | `rate_limit`, `audit`, `client_ip` | `src/helpers.php` | Rate limiting, audit log, client IP |
 | `sanitize_text`, `slugify`, `markdown_to_html`, `is_valid_mobile` | `src/helpers.php` | Input normalisation and safe minimal Markdown |
 | `picture`, `bg_photo`, `treatment_image` | `src/helpers.php` | Responsive `<picture>` (AVIF/WebP/JPEG) and curated photo mapping |
 
-`BookingController::availableSlots($date)` parses `hours_json` opening ranges with a regex (`8:00 am – 6:00 pm`, `Closed`, etc.), generates 30-minute slots in `Australia/Melbourne`, excludes times within 60 minutes of "now" for same-day bookings, and removes any appointment whose status is not `Cancelled`. Bookings are allowed up to `MAX_DAYS_AHEAD = 60` days out and never on Sundays.
+`BookingController::availableSlots($date)` parses `hours_json` opening ranges with a regex (`8:00 am – 6:00 pm`, `Closed`, etc.), generates slots at `booking_slot_minutes` (default 30) in `timezone` (default `Asia/Kolkata`), excludes times within 60 minutes of "now" for same-day bookings, and removes any appointment whose status is not `Cancelled`. Bookings are allowed up to `booking_days_ahead` (default 60) days out, and Sundays are blocked when `booking_closed_sunday` is enabled.
 
 ## 5. Caching & invalidation
 
 `Cache::remember($key, $callback, 300)` stores JSON payloads at `data/cache/sha1($key).cache` with an `expires` timestamp. Public queries use keys `clinic_settings`, `treatments_all`, `practitioners_all`, `faqs_general`, `treatment_{slug}`, and `faqs_treatment_{id}`.
 
-Per-session HTML (CSRF tokens, flash messages, form old input) is **never** cached. All CMS writes in `AdminContentController` call `Cache::flush()` after saving/deleting, so public pages update immediately. To clear manually: `rm -f data/cache/*.cache`.
+Per-session HTML (CSRF tokens, flash messages, form old input) is **never** cached. All CMS/config/SEO writes in `AdminContentController` and `AdminSiteController` call `Cache::flush()` after saving/deleting, so public pages update immediately. To clear manually: `rm -f data/cache/*.cache` or use **Admin > System > Purge cache**.
 
 ## 6. Security model
 
@@ -137,7 +145,7 @@ Per-session HTML (CSRF tokens, flash messages, form old input) is **never** cach
 - Honeypot field `company_website` silently accepted on `/lead` and ignored on `/book`.
 - SQLite-backed `rate_limit()`: 10 logins / 15 min per IP, 8 leads / 10 min per IP, 10 bookings / 10 min per IP. Fails open if the DB is unavailable.
 - Optional Cloudflare Turnstile siteverify on `/lead` and `/book`.
-- Admin pages send `noindex, nofollow`; `public/robots.txt` disallows `/admin`.
+- Admin pages and 404/confirmation routes send `noindex, nofollow` / `noindex, follow`; dynamic `/robots.txt` disallows `/admin`, `/lead`, `/book/confirmed`, `/book/slots`, `/book/ics`.
 - Uploads in `AdminContentController::handleUpload()` allow JPEG/PNG/WebP/AVIF up to 5 MB, verified via `finfo`, renamed to random hex, written to `public/uploads/`.
 
 ## 7. Local development & screenshot regeneration

@@ -3,9 +3,9 @@
   <a class="btn btn-primary btn-sm" href="/admin/practitioners/new">+ New practitioner</a>
 </div>
 <div class="bg-white rounded-2xl border border-line overflow-x-auto">
-<table class="admin-table"><thead><tr><th>Name</th><th>Role</th><th>AHPRA ref</th><th>Active</th><th></th></tr></thead><tbody>
+<table class="admin-table"><thead><tr><th>Name</th><th>Role</th><th>Dental registration no.</th><th>Active</th><th></th></tr></thead><tbody>
 <?php foreach ($practitioners as $p): ?><tr>
-  <td class="font-semibold"><?= e($p['name']) ?></td><td><?= e($p['role']) ?></td><td class="text-muted text-xs"><?= e($p['ahpra_ref']) ?></td>
+  <td class="font-semibold"><?= e($p['name']) ?></td><td><?= e($p['role']) ?></td><td class="text-muted text-xs"><?= e($p['registration_ref']) ?></td>
   <td><?= $p['is_active'] ? 'Yes' : 'No' ?></td>
   <td class="text-right whitespace-nowrap">
     <a class="text-tide text-sm hover:underline" href="/admin/practitioners/<?= (int)$p['id'] ?>/edit">Edit</a>

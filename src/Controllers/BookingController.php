@@ -3,21 +3,39 @@ declare(strict_types=1);
 
 final class BookingController
 {
-    private const TZ = 'Australia/Melbourne';
+    private const TZ = 'Asia/Kolkata';
     public const MAX_DAYS_AHEAD = 60;
     private const SLOT_MINUTES = 30;
+
+    private static function tz(): DateTimeZone
+    {
+        $name = app_setting('timezone', self::TZ);
+        try { return new DateTimeZone($name); } catch (Throwable) { return new DateTimeZone(self::TZ); }
+    }
+
+    private static function daysAhead(): int
+    {
+        return max(1, min(365, (int)(app_setting('booking_days_ahead') ?: self::MAX_DAYS_AHEAD)));
+    }
+
+    private static function slotMinutes(): int
+    {
+        return max(10, min(120, (int)(app_setting('booking_slot_minutes') ?: self::SLOT_MINUTES)));
+    }
 
     public static function form(): void
     {
         $settings = clinic();
+        if (!site_flag('show_booking')) { http_response_code(404); echo View::render('public/404.php', ['pageTitle' => 'Not found', 'settings' => $settings]); return; }
         $treatments = public_rows('treatments_all', "SELECT * FROM treatments WHERE is_published = 1 ORDER BY sort_order, title");
         $practitioners = public_rows('practitioners_all', "SELECT * FROM practitioners WHERE is_active = 1 ORDER BY sort_order, name");
         $defaultDate = self::nextOpenDate();
         $slots = self::availableSlots($defaultDate);
         echo View::render('public/book.php', compact('settings', 'treatments', 'practitioners', 'defaultDate', 'slots') + [
-            'pageTitle' => 'Book an Appointment | ' . $settings['name'],
-            'metaDesc' => 'Book a dental appointment online at ' . $settings['name'] . ' in ' . $settings['suburb'] . '. Choose your treatment, preferred day and time.',
+            'pageTitle' => 'Book an Appointment | {clinic}',
+            'metaDesc' => 'Book a dental appointment online at {clinic} in {suburb}. Choose your treatment, preferred day and time.',
             'canonical' => '/book',
+            'breadcrumbs' => [['name' => 'Home', 'url' => '/'], ['name' => 'Book', 'url' => '/book']],
         ]);
     }
 
@@ -26,7 +44,7 @@ final class BookingController
         $date = sanitize_text((string)($_GET['date'] ?? ''), 10);
         header('Content-Type: text/html; charset=utf-8');
         if (!self::validDate($date)) {
-            echo '<p class="text-sm text-muted py-3">Please choose a date within the next ' . self::MAX_DAYS_AHEAD . ' days.</p>';
+            echo '<p class="text-sm text-muted py-3">Please choose a date within the next ' . self::daysAhead() . ' days.</p>';
             return;
         }
         $slots = self::availableSlots($date);
@@ -57,7 +75,7 @@ final class BookingController
         if (mb_strlen($fullName) < 2) $errors[] = 'Please enter your full name.';
         if (!is_valid_mobile($phone)) $errors[] = 'Please enter a valid mobile number.';
         if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Please enter a valid email address.';
-        if (!self::validDate($date)) $errors[] = 'Please choose a valid weekday within the next ' . self::MAX_DAYS_AHEAD . ' days.';
+        if (!self::validDate($date)) $errors[] = 'Please choose a valid weekday within the next ' . self::daysAhead() . ' days.';
         if (!in_array($time, self::availableSlots($date), true)) $errors[] = 'That time is no longer available. Please choose another slot.';
         if ($treatmentSlug !== '') {
             $chk = Database::pdo()->prepare('SELECT slug FROM treatments WHERE slug=? AND is_published=1 LIMIT 1');
@@ -72,7 +90,7 @@ final class BookingController
             if (!$chk->fetch()) $practitionerId = null;
         }
 
-        $turnstileSecret = $GLOBALS['config']['turnstile_secret'] ?? '';
+        $turnstileSecret = app_setting('turnstile_secret');
         if ($turnstileSecret !== '') {
             $payload = http_build_query([
                 'secret' => $turnstileSecret,
@@ -123,7 +141,7 @@ final class BookingController
         $apptId = (int)$pdo->lastInsertId();
 
         $pdo->prepare('INSERT INTO lead_activities (lead_id, user_id, type, content) VALUES (?, NULL, ?, ?)')
-            ->execute([$leadId, 'note', "Online appointment booked for " . $date . " at " . $time . " AEST/AEDT (reference #" . $apptId . ")."]);
+            ->execute([$leadId, 'note', "Online appointment booked for " . $date . " at " . $time . " IST (reference #" . $apptId . ")."]);
 
         self::notifyReception($apptId, $fullName, $phone, $date, $time, $treatmentSlug);
         redirect('/book/confirmed/' . $apptId);
@@ -135,11 +153,12 @@ final class BookingController
         $stmt = Database::pdo()->prepare('SELECT a.*, t.title AS treatment_title, p.name AS practitioner_name FROM appointments a LEFT JOIN treatments t ON t.slug=a.treatment_slug LEFT JOIN practitioners p ON p.id=a.practitioner_id WHERE a.id=? LIMIT 1');
         $stmt->execute([$id]);
         $booking = $stmt->fetch();
-        if (!$booking) { http_response_code(404); echo View::render('public/404.php', ['pageTitle' => 'Booking not found', 'settings' => $settings]); return; }
+        if (!$booking) { http_response_code(404); echo View::render('public/404.php', ['pageTitle' => 'Booking not found', 'settings' => $settings, 'robots' => 'noindex,follow']); return; }
         echo View::render('public/booking_confirmed.php', compact('settings', 'booking') + [
-            'pageTitle' => 'Appointment Request Received | ' . $settings['name'],
-            'metaDesc' => 'Your appointment request with ' . $settings['name'] . ' has been received.',
+            'pageTitle' => 'Appointment Request Received | {clinic}',
+            'metaDesc' => 'Your appointment request with {clinic} has been received.',
             'canonical' => '/book/confirmed/' . $id,
+            'robots' => 'noindex,follow',
         ]);
     }
 
@@ -149,14 +168,14 @@ final class BookingController
         $stmt->execute([$id]);
         $b = $stmt->fetch();
         if (!$b) { http_response_code(404); exit; }
-        $start = new DateTimeImmutable($b['preferred_date'] . ' ' . $b['preferred_time'], new DateTimeZone(self::TZ));
-        $end = $start->modify('+30 minutes');
+        $start = new DateTimeImmutable($b['preferred_date'] . ' ' . $b['preferred_time'], self::tz());
+        $end = $start->modify('+' . self::slotMinutes() . ' minutes');
         $fmt = fn(DateTimeImmutable $d): string => $d->setTimezone(new DateTimeZone('UTC'))->format('Ymd\THis\Z');
         $settings = clinic();
         $lines = [
             'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//' . $settings['name'] . '//Booking//EN', 'CALSCALE:GREGORIAN',
             'BEGIN:VEVENT',
-            'UID:booking-' . $id . '@' . parse_url($GLOBALS['config']['app_url'], PHP_URL_HOST),
+            'UID:booking-' . $id . '@' . (parse_url(site_url(), PHP_URL_HOST) ?: 'localhost'),
             'DTSTAMP:' . $fmt(new DateTimeImmutable('now')),
             'DTSTART:' . $fmt($start),
             'DTEND:' . $fmt($end),
@@ -178,27 +197,29 @@ final class BookingController
 
     private static function notifyReception(int $id, string $name, string $phone, string $date, string $time, string $treatment): void
     {
-        $to = $GLOBALS['config']['mail_to'] ?? '';
+        $to = app_setting('notify_email') ?: (string)(clinic()['email'] ?? '');
         if ($to === '') return;
         $subject = 'New online appointment request #' . $id;
-        $body = "Name: {$name}\nPhone: {$phone}\nDate: {$date}\nTime: {$time} (Melbourne time)\nTreatment: {$treatment}\n\nReview in Admin > Appointments.";
+        $body = "Name: {$name}\nPhone: {$phone}\nDate: {$date}\nTime: {$time} (" . app_setting('booking_time_label', site_setting('timezone', self::TZ)) . ")\nTreatment: {$treatment}\n\nReview in Admin > Appointments.";
         @mail($to, $subject, $body, "Content-Type: text/plain; charset=UTF-8\r\n");
     }
 
     public static function validDate(string $date): bool
     {
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) return false;
-        $d = DateTimeImmutable::createFromFormat('!Y-m-d', $date, new DateTimeZone(self::TZ));
+        $tz = self::tz();
+        $d = DateTimeImmutable::createFromFormat('!Y-m-d', $date, $tz);
         if (!$d || $d->format('Y-m-d') !== $date) return false;
-        $today = new DateTimeImmutable('today', new DateTimeZone(self::TZ));
+        $today = new DateTimeImmutable('today', $tz);
         $diff = (int)$today->diff($d)->days;
-        if ($d < $today || $diff > self::MAX_DAYS_AHEAD) return false;
-        return $d->format('N') !== '7'; // closed Sundays
+        if ($d < $today || $diff > self::daysAhead()) return false;
+        if (site_flag('booking_closed_sunday', false) && $d->format('N') === '7') return false;
+        return true;
     }
 
     public static function nextOpenDate(): string
     {
-        $d = new DateTimeImmutable('+1 day', new DateTimeZone(self::TZ));
+        $d = new DateTimeImmutable('+1 day', self::tz());
         for ($i = 0; $i < 7; $i++) {
             $candidate = $d->modify("+{$i} days");
             if (self::availableSlots($candidate->format('Y-m-d'))) return $candidate->format('Y-m-d');
@@ -210,7 +231,8 @@ final class BookingController
     public static function availableSlots(string $date): array
     {
         if (!self::validDate($date)) return [];
-        $d = new DateTimeImmutable($date, new DateTimeZone(self::TZ));
+        $tz = self::tz();
+        $d = new DateTimeImmutable($date, $tz);
         $day = $d->format('l');
         $hours = json_decode((string)(clinic()['hours_json'] ?? '{}'), true) ?: [];
         $raw = (string)($hours[$day] ?? '');
@@ -224,13 +246,14 @@ final class BookingController
         $close = $to24($m[4], $m[5] ?? '', $m[6]);
         if ($close <= $open) return [];
 
-        $now = new DateTimeImmutable('now', new DateTimeZone(self::TZ));
+        $step = self::slotMinutes();
+        $now = new DateTimeImmutable('now', $tz);
         $stmt = Database::pdo()->prepare("SELECT preferred_time FROM appointments WHERE preferred_date=? AND status != 'Cancelled'");
         $stmt->execute([$date]);
         $taken = array_column($stmt->fetchAll(), 'preferred_time');
 
         $slots = [];
-        for ($t = $open + self::SLOT_MINUTES; $t + self::SLOT_MINUTES <= $close; $t += self::SLOT_MINUTES) {
+        for ($t = $open + $step; $t + $step <= $close; $t += $step) {
             $label = sprintf('%02d:%02d', intdiv($t, 60), $t % 60);
             if ($d->format('Y-m-d') === $now->format('Y-m-d') && $t <= (int)$now->format('H') * 60 + (int)$now->format('i') + 60) continue;
             if (in_array($label, $taken, true)) continue;

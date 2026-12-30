@@ -8,8 +8,15 @@ require BASE_PATH . '/src/Controllers/PublicController.php';
 require BASE_PATH . '/src/Controllers/AdminController.php';
 require BASE_PATH . '/src/Controllers/AdminContentController.php';
 require BASE_PATH . '/src/Controllers/BookingController.php';
+require BASE_PATH . '/src/Controllers/SeoController.php';
+require BASE_PATH . '/src/Controllers/AdminSiteController.php';
 
 $router = new Router();
+
+// SEO endpoints
+$router->get('/robots.txt', fn() => SeoController::robots());
+$router->get('/sitemap.xml', fn() => SeoController::sitemap());
+$router->get('/sitemap.php', fn() => SeoController::legacySitemap());
 
 // Public
 $router->get('/', fn() => PublicController::home());
@@ -70,5 +77,22 @@ $router->post('/admin/practitioners/{id}/delete', function () { AdminContentCont
 $router->get('/admin/faqs', fn() => AdminContentController::faqs());
 $router->post('/admin/faqs', fn() => AdminContentController::saveFaq());
 $router->post('/admin/faqs/{id}/delete', function () { AdminContentController::deleteFaq((int)($_GET['_route_params']['id'] ?? 0)); });
+
+// Site content, SEO, users and system tools
+$router->get('/admin/content', fn() => AdminSiteController::content());
+$router->post('/admin/content', fn() => AdminSiteController::saveContent());
+$router->post('/admin/content/reset', fn() => AdminSiteController::resetContent());
+$router->get('/admin/seo', fn() => AdminSiteController::seo());
+$router->post('/admin/seo', fn() => AdminSiteController::saveSeo());
+$router->post('/admin/seo/page', fn() => AdminSiteController::savePageSeo());
+$router->post('/admin/seo/page/delete', fn() => AdminSiteController::deletePageSeo());
+$router->get('/admin/users', fn() => AdminSiteController::users());
+$router->post('/admin/users', fn() => AdminSiteController::saveUser());
+$router->post('/admin/users/{id}/delete', function () { AdminSiteController::deleteUser((int)($_GET['_route_params']['id'] ?? 0)); });
+$router->get('/admin/system', fn() => AdminSiteController::system());
+$router->post('/admin/system/cache', fn() => AdminSiteController::flushCache());
+$router->post('/admin/system/backup', fn() => AdminSiteController::createBackup());
+$router->get('/admin/system/backup/latest', fn() => AdminSiteController::downloadBackup());
+$router->post('/admin/system/password', fn() => AdminSiteController::changePassword());
 
 $router->dispatch(request_method(), request_path());

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# WAL-safe daily SQLite backup. Configure DEST_DIR for off-site Australian object storage sync.
+# WAL-safe daily SQLite backup. Configure BACKUP_DIR for off-site Indian object storage sync.
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC="$ROOT/data/clinic.sqlite"
 DEST_DIR="${BACKUP_DIR:-$ROOT/data/backups}"

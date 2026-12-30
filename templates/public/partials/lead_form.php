@@ -3,7 +3,7 @@ $formType = $formType ?? 'callback';
 $defaultTreatment = $defaultTreatment ?? '';
 $priority = ($formType ?? '') === 'emergency' ? 'high' : ($priority ?? 'normal');
 $compact = $compact ?? false;
-$btnText = $btnText ?? 'Request a callback';
+$btnText = $btnText ?? content('nav_callback');
 $settings = $settings ?? clinic();
 $error = $error ?? '';
 $val = fn(string $k, string $fallback = ''): string => e((string)($_POST[$k] ?? $fallback));
@@ -25,7 +25,7 @@ $val = fn(string $k, string $fallback = ''): string => e((string)($_POST[$k] ?? 
   </div>
   <div>
     <label class="form-label" for="phone_<?= e($formType) ?>">Mobile number *</label>
-    <input class="form-input" id="phone_<?= e($formType) ?>" name="phone" type="tel" required autocomplete="tel" inputmode="tel" placeholder="+91 98765 43210" value="<?= $val('phone') ?>">
+    <input class="form-input" id="phone_<?= e($formType) ?>" name="phone" type="tel" required autocomplete="tel" inputmode="tel" placeholder="<?= e(site_setting('phone_placeholder', '+91 98765 43210')) ?>" value="<?= $val('phone') ?>">
   </div>
   <?php if (!$compact): ?>
   <div>
@@ -60,10 +60,8 @@ $val = fn(string $k, string $fallback = ''): string => e((string)($_POST[$k] ?? 
   </div>
   <?php endif; ?>
   <button class="btn btn-primary w-full" type="submit"><span><?= e($btnText) ?></span><span class="btn-spinner" aria-hidden="true"></span></button>
-  <?php if (!empty($GLOBALS['config']['turnstile_site_key'])): ?>
-    <div class="cf-turnstile" data-sitekey="<?= e($GLOBALS['config']['turnstile_site_key']) ?>"></div>
+  <?php if (app_setting('turnstile_site_key') !== ''): ?>
+    <div class="cf-turnstile" data-sitekey="<?= e(app_setting('turnstile_site_key')) ?>"></div>
   <?php endif; ?>
-  <p class="collection-notice">
-    <strong>APP 5 Collection Notice:</strong> We collect your contact details solely to respond to your enquiry and arrange an appointment. We do not collect sensitive health information through this form. Your information is handled in accordance with our <a href="/privacy">Privacy Policy</a> and the Privacy Act 1988 (Cth). Please do not include medical history here.
-  </p>
+  <p class="collection-notice"><?= content_html('form_collection_notice') ?></p>
 </form>

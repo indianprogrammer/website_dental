@@ -21,6 +21,7 @@ require BASE_PATH . '/src/Csrf.php';
 require BASE_PATH . '/src/Auth.php';
 require BASE_PATH . '/src/View.php';
 require BASE_PATH . '/src/Cache.php';
+require BASE_PATH . '/src/Seo.php';
 
 Database::init($config['db_path']);
 Cache::init(BASE_PATH . '/data/cache');

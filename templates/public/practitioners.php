@@ -1,7 +1,7 @@
 <?php
-$bannerEyebrow = 'Our team';
-$bannerTitle = 'Friendly faces, genuine care';
-$bannerText = "Our practitioners combine clinical care with a calm, unhurried approach. We're always happy to answer questions about treatment and fees.";
+$bannerEyebrow = content('team_banner_eyebrow');
+$bannerTitle = content('team_banner_title');
+$bannerText = content('team_banner_text');
 $bannerBg = 'bg-smile';
 include __DIR__ . '/partials/page_banner.php';
 ?>
@@ -19,9 +19,9 @@ include __DIR__ . '/partials/page_banner.php';
         <div class="p-6">
           <h2 class="font-serif text-2xl font-semibold"><?= e($p['name']) ?></h2>
           <p class="text-xs uppercase tracking-widest text-tide font-semibold mt-1"><?= e($p['role']) ?></p>
-          <?php if (!empty($p['ahpra_ref'])): ?><p class="text-xs text-muted mt-1">AHPRA Reg. <?= e($p['ahpra_ref']) ?></p><?php endif; ?>
+          <?php if (!empty($p['registration_ref'])): ?><p class="text-xs text-muted mt-1">Dental Reg. <?= e($p['registration_ref']) ?></p><?php endif; ?>
           <div class="prose-sm text-sm text-muted mt-4 leading-relaxed"><?= markdown_to_html((string)$p['bio_md']) ?></div>
-          <a class="btn btn-outline btn-sm mt-5" href="/book">Book with our team</a>
+          <?php if (site_flag('show_booking')): ?><a class="btn btn-outline btn-sm mt-5" href="/book"><?= e(content('team_book_cta')) ?></a><?php endif; ?>
         </div>
       </article>
     <?php endforeach; ?>
