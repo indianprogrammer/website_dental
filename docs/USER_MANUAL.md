@@ -283,4 +283,6 @@ Deleting your own account or demoting the last active owner is prevented. Passwo
 - **Change password** for the signed-in user.
 - **Audit log** — recent configuration, CMS, user and appointment changes with user and timestamp.
 
+Service start/stop/restart, boot enable/disable, and log viewing are available from the command line with `scripts/deploy.sh` (see [Installation §7](INSTALLATION.md#7-service-installation--management) and [Deployment](DEPLOYMENT.md#service-lifecycle-scriptsdeploysh)).
+
 For installation, see [INSTALLATION.md](INSTALLATION.md); for screenshot regeneration, see [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md).

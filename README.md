@@ -56,7 +56,7 @@ The SQLite database is created automatically at `data/clinic.sqlite` (outside th
 - **Users (`/admin/users`)** and **System (`/admin/system`):** staff account CRUD and roles, cache purge, SQLite backup download, password change, audit log
 - All prices display with ₹; `$` and `AUD` are removed from the codebase and database
 
-**Operations:** `scripts/backup.sh` performs a WAL-safe `sqlite3 .backup` with gzip and 30-day rotation; `scripts/screenshots.py` regenerates all documentation screenshots via headless Chrome; `/robots.txt`, `/sitemap.xml` and `/sitemap.php` are served dynamically from the database.
+**Operations:** `scripts/deploy.sh` installs and manages the site as a service (`install`, `enable`, `disable`, `start`, `stop`, `restart`, `status`, `logs`, `backup`, `doctor`) via systemd, systemd --user, or a direct PID-file fallback, with optional Apache vhost and daily backup cron; `scripts/backup.sh` performs a WAL-safe `sqlite3 .backup` with gzip and 30-day rotation; `scripts/screenshots.py` regenerates all documentation screenshots via headless Chrome; `/robots.txt`, `/sitemap.xml` and `/sitemap.php` are served dynamically from the database.
 
 ## Environment variables (optional)
 

@@ -95,9 +95,8 @@ Set these in the web server environment (or export before `php -S`):
 ```text
 website_dental/
 ├── public/                     # Web root (only this directory is served)
-│   ├── index.php               # Front controller / route declarations
+│   ├── index.php               # Front controller / route declarations (incl. dynamic SEO routes)
 │   ├── router.php              # Built-in PHP server static-file router
-│   ├── index.php               # Dynamic /robots.txt, /sitemap.xml, /sitemap.php routes
 │   ├── assets/css/app.css      # Custom styles, photo layers, motion
 │   ├── assets/js/app.js        # Scroll reveals, HTMX hooks, header state
 │   ├── assets/img/clinic/      # Local AVIF/WebP/JPEG photos + CREDITS.txt
@@ -105,8 +104,33 @@ website_dental/
 ├── src/                        # Bootstrap, config, router, auth, cache, controllers
 ├── templates/                  # layouts/, public/, admin/ PHP templates
 ├── migrations/                 # SQLite schema migrations
-├── scripts/                    # backup.sh, screenshots.py
-├── data/                       # Runtime DB, cache, backups (gitignored)
+├── scripts/                    # deploy.sh, backup.sh, screenshots.py
+├── data/                       # Runtime DB, cache, backups, logs (gitignored)
 ├── docs/                       # Manuals and screenshots/
 └── README.md
 ```
+
+## 7. Service installation & management
+
+`scripts/deploy.sh` is a single CLI to install the site as a managed service and control its lifecycle. It auto-detects the mode: `system` (root + systemd), `user` (`systemd --user`), or `direct` (PID file + crontab fallback).
+
+```bash
+# Local user service on port 8081 (does not touch a dev server on 8080)
+./scripts/deploy.sh install --port 8081
+./scripts/deploy.sh enable
+./scripts/deploy.sh start
+./scripts/deploy.sh status
+./scripts/deploy.sh logs -f
+./scripts/deploy.sh restart
+./scripts/deploy.sh stop
+./scripts/deploy.sh disable
+./scripts/deploy.sh uninstall
+
+# Production service with Apache reverse proxy (root)
+sudo ./scripts/deploy.sh install --domain dental.example.com
+sudo ./scripts/deploy.sh enable && sudo ./scripts/deploy.sh start
+sudo ./scripts/deploy.sh doctor
+sudo ./scripts/deploy.sh logs -n 200
+```
+
+`install` checks PHP 8.3+ and extensions, prepares `data/` (`cache`, `backups`, `logs`) and `public/uploads`, initialises the SQLite database, writes the service unit, installs a daily 02:15 backup cron, and (with `--domain`) an Apache vhost and log rotation. `logs` tails `data/logs/*.log` by default, or use `--journal` for `journalctl`. Run `./scripts/deploy.sh help` for all options.

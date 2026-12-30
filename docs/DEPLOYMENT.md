@@ -11,15 +11,16 @@ The public web root is `public/`. Everything else (`src/`, `templates/`, `migrat
    git clone <repo-url> /var/www/website_dental
    cd /var/www/website_dental
    ```
-2. Create a writable runtime directory outside the web root:
+2. Install, enable and start the managed service (checks PHP 8.3+ and extensions, prepares `data/` and `public/uploads`, runs migrations/seeding, writes the systemd unit, backup cron, log rotation, and optionally an Apache reverse-proxy vhost):
    ```bash
-   mkdir -p data/cache data/backups public/uploads
-   chown -R www-data:www-data data public/uploads
-   chmod 775 data data/cache data/backups public/uploads
+   sudo ./scripts/deploy.sh install --domain dental.example.com --app-user www-data
+   sudo ./scripts/deploy.sh enable
+   sudo ./scripts/deploy.sh start
+   sudo ./scripts/deploy.sh doctor
    ```
-3. Point the web server document root at `/var/www/website_dental/public` with PHP 8.3+ (FPM) and `pdo_sqlite`, `mbstring`, `json`, `openssl`. Route all non-file requests to `public/index.php` (Nginx `try_files $uri $uri/ /index.php?$query_string;`).
-4. On the first request, `src/bootstrap.php` creates `data/clinic.sqlite`, applies migrations, and seeds settings, the owner user, treatments, practitioners, and FAQs.
-5. **Change the default owner password immediately** (see [Installation §3](INSTALLATION.md#3-seeded-owner-account)):
+   The service listens on `127.0.0.1:8080` by default; change it with `--port`. For Nginx/PHP-FPM instead, point the document root at `/var/www/website_dental/public`, route all non-file requests to `public/index.php` (`try_files $uri $uri/ /index.php?$query_string;`), and run `sudo ./scripts/deploy.sh install --web-server none`.
+3. On the first request, `src/bootstrap.php` creates `data/clinic.sqlite`, applies migrations, and seeds settings, the owner user, treatments, practitioners, and FAQs.
+4. **Change the default owner password immediately** (see [Installation §3](INSTALLATION.md#3-seeded-owner-account)):
    - Default: `admin@x3m.in` / `admin`
 
 ### Environment variables
@@ -37,14 +38,32 @@ Set these in the PHP-FPM pool or web server environment:
 Example for a systemd/FPM environment file:
 
 ```ini
-APP_URL="https://www.harbourdental.com.au"
+APP_URL="https://dental.example.com"
 CLINIC_NOTIFY_EMAIL="indianprogrammer.in@gmail.com"
 TURNSTILE_SITE_KEY="0x..."
 TURNSTILE_SECRET="0x..."
 BACKUP_DIR="/var/backups/harbour-dental"
 ```
 
-Set `APP_URL` to the real HTTPS origin before submitting `public/sitemap.php` to search engines, and update the `Sitemap:` line in `public/robots.txt` (it defaults to `http://localhost:8080/sitemap.php`).
+Set the public **Site URL** in `/admin/seo` to the real HTTPS origin (or `APP_URL` as fallback) before submitting `/sitemap.xml` to search engines; `/robots.txt` and `/sitemap.xml` are generated dynamically from that setting.
+
+### Service lifecycle (`scripts/deploy.sh`)
+
+```bash
+sudo ./scripts/deploy.sh status              # service + HTTP 200 check
+sudo ./scripts/deploy.sh restart             # restart the website
+sudo ./scripts/deploy.sh stop                # stop the website
+sudo ./scripts/deploy.sh start               # start the website
+sudo ./scripts/deploy.sh disable             # disable boot startup
+sudo ./scripts/deploy.sh enable              # enable boot startup
+sudo ./scripts/deploy.sh logs -n 200         # tail service logs
+sudo ./scripts/deploy.sh logs -f             # follow logs live
+sudo ./scripts/deploy.sh logs --journal      # read systemd journal
+sudo ./scripts/deploy.sh backup              # on-demand WAL-safe backup
+sudo ./scripts/deploy.sh uninstall           # remove unit & cron (keeps data/)
+```
+
+Logs are written to `data/logs/access.log` and `data/logs/error.log` (rotated daily when installed as a root systemd service). With `--domain`, Apache writes its own logs to the Apache log directory. Without systemd, the same commands manage a PID file in `data/service.pid` and log to the same files.
 
 ## 2. HTTPS & headers
 
@@ -120,6 +139,6 @@ To restore:
 4. `GET /book` loads slot options via `/book/slots`; submitting creates both a `Booked` lead and an `appointments` row; `.ics` download works.
 5. `GET /admin/login` shows the clean login page; signing in with the updated owner password shows the dashboard.
 6. Editing a treatment in `/admin/treatments` immediately updates `/treatments/{slug}` (cache flush).
-7. `bash scripts/backup.sh` produces a `.sqlite.gz` file.
+7. `./scripts/deploy.sh backup` (or `bash scripts/backup.sh`) produces a `.sqlite.gz` file, and `./scripts/deploy.sh logs -n 50` shows recent requests.
 
 See [INSTALLATION.md](INSTALLATION.md) for local setup and [USER_MANUAL.md](USER_MANUAL.md) for daily operations.
