@@ -1,0 +1,109 @@
+# Installation & Setup Guide
+
+## 1. Requirements
+
+- **PHP 8.3+** with extensions: `pdo_sqlite`, `mbstring`, `json`, `openssl` (Argon2id support)
+- **SQLite 3** (with the `sqlite3` CLI for `scripts/backup.sh`)
+- A writable directory for `data/` (kept **outside** the public web root)
+- For regenerating screenshots: Python 3, `requests`, `websocket-client`, Google Chrome or Chromium
+
+No Composer packages or build step are required. Tailwind CSS, HTMX and Alpine.js are loaded via CDN.
+
+Check your PHP setup:
+
+```bash
+php -v
+php -m | grep -E 'pdo_sqlite|mbstring|openssl'
+sqlite3 --version
+```
+
+## 2. Run locally
+
+```bash
+cd website_dental
+php -S localhost:8080 -t public public/router.php
+```
+
+Open:
+
+| URL | Purpose |
+| --- | --- |
+| http://localhost:8080/ | Public homepage |
+| http://localhost:8080/book | Online appointment booking |
+| http://localhost:8080/admin/login | Staff portal login |
+| http://localhost:8080/sitemap.php | XML sitemap |
+| http://localhost:8080/robots.txt | Crawler directives |
+
+On first request the bootstrap automatically:
+
+1. Creates `data/` and `data/cache/`
+2. Opens `data/clinic.sqlite` with `journal_mode=WAL`, `busy_timeout=5000`, `foreign_keys=ON`
+3. Applies `migrations/001_init.sql` and `migrations/002_appointments.sql` (idempotent `CREATE TABLE IF NOT EXISTS`)
+4. Seeds `clinic_settings`, `users`, `treatments`, `practitioners`, `faqs` on an empty database
+
+![Homepage](screenshots/home-desktop.png)
+
+## 3. Seeded owner account
+
+| Field | Value |
+| --- | --- |
+| Email | `admin@x3m.in` |
+| Password | `admin` |
+| Role | `owner` |
+
+**Change this password immediately** in a real deployment:
+
+```bash
+php -r 'require "src/bootstrap.php";
+$hash = password_hash("YourNewStrongPassword!", PASSWORD_ARGON2ID);
+$db = Database::pdo();
+$db->prepare("UPDATE users SET password_hash = ? WHERE email = ?")->execute([$hash, "admin@x3m.in"]);
+echo "Updated\n";'
+```
+
+Create additional staff accounts (e.g. reception) directly in the `users` table using an Argon2id hash, or add a user-management screen (see [Developer guide](DEVELOPER_GUIDE.md)).
+
+## 4. Environment variables (optional)
+
+Set these in the web server environment (or export before `php -S`):
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `APP_URL` | `http://localhost:8080` | Canonical URLs in meta tags, JSON-LD, sitemap and ICS |
+| `TURNSTILE_SITE_KEY` | *(unset)* | Cloudflare Turnstile site key for lead forms |
+| `TURNSTILE_SECRET` | *(unset)* | Cloudflare Turnstile secret for server-side verification |
+| `CLINIC_NOTIFY_EMAIL` | *(unset)* | Reception email for new lead/booking notifications (PHP `mail()`) |
+| `BACKUP_DIR` | `data/backups` | Destination directory for `scripts/backup.sh` |
+
+`TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET` must both be set to enable verification; when unset, the form relies on CSRF, the honeypot and per-IP rate limits.
+
+## 5. Verify the installation
+
+1. Submit a callback request on `/contact` — it should show an instant HTMX success card and appear in `/admin/leads`.
+2. Book a time on `/book` — choose a treatment, load slots, submit; the confirmation page should offer an `.ics` download and the appointment should appear in `/admin/appointments`.
+3. Log in at `/admin/login` — no sidebar is shown on the login page; after signing in the full sidebar appears.
+4. Edit a treatment in `/admin/treatments`, save, then reload `/treatments` to confirm the cache was purged and your change is visible.
+5. Run `bash scripts/backup.sh` to confirm a gzip backup is created in `data/backups/`.
+
+![Clean staff login](screenshots/admin-login.png)
+
+## 6. Directory layout
+
+```text
+website_dental/
+├── public/                     # Web root (only this directory is served)
+│   ├── index.php               # Front controller / route declarations
+│   ├── router.php              # Built-in PHP server static-file router
+│   ├── robots.txt, sitemap.php # SEO
+│   ├── assets/css/app.css      # Custom styles, photo layers, motion
+│   ├── assets/js/app.js        # Scroll reveals, HTMX hooks, header state
+│   ├── assets/img/clinic/      # Local AVIF/WebP/JPEG photos + CREDITS.txt
+│   └── uploads/                # CMS image uploads (.gitkeep)
+├── src/                        # Bootstrap, config, router, auth, cache, controllers
+├── templates/                  # layouts/, public/, admin/ PHP templates
+├── migrations/                 # SQLite schema migrations
+├── scripts/                    # backup.sh, screenshots.py
+├── data/                       # Runtime DB, cache, backups (gitignored)
+├── docs/                       # Manuals and screenshots/
+└── README.md
+```

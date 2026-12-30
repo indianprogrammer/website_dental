@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /lead
+Disallow: /book/confirmed
+Disallow: /book/slots
+Disallow: /book/ics
+
+Sitemap: http://localhost:8080/sitemap.php
