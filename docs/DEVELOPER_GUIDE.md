@@ -77,13 +77,13 @@ Every POST calls `Csrf::requireValid()` (returns HTTP 419 on mismatch, or an HTM
 
 ## 3. Database schema
 
-SQLite 3 in WAL mode with `busy_timeout=5000`, `foreign_keys=ON`, `synchronous=NORMAL`. Schema lives in `migrations/001_init.sql` and `migrations/002_appointments.sql`; `Database::migrate()` runs every `*.sql` file idempotently on each boot.
+SQLite 3 in WAL mode with `busy_timeout=5000`, `foreign_keys=ON`, `synchronous=NORMAL`. Schema lives in `migrations/001_init.sql` and `migrations/002_appointments.sql`; `Database::migrate()` runs every `*.sql` file idempotently on each boot, and `Database::upgradeSchema()` renames the legacy `price_from_aud` column to `price_from_inr` on older databases.
 
 | Table | Purpose |
 | --- | --- |
 | `clinic_settings` | Single row (`id=1`): clinic profile, `hours_json`, `map_url`, `booking_url`, `socials_json` |
 | `users` | Staff accounts: `name`, `email` (unique), `password_hash` (Argon2id), `role` (`owner`/`reception`), `active`, `last_login_at` |
-| `treatments` | `slug`, `title`, `category`, `summary`, `body_md`, `price_from_aud`, `hero_image`, SEO fields, `is_published`, `sort_order` |
+| `treatments` | `slug`, `title`, `category`, `summary`, `body_md`, `price_from_inr`, `hero_image`, SEO fields, `is_published`, `sort_order` |
 | `practitioners` | `name`, `role`, `ahpra_ref`, `bio_md`, `photo_path`, `sort_order`, `is_active` |
 | `faqs` | Optional `treatment_id` FK (NULL = general), `question`, `answer_md`, `sort_order` |
 | `leads` | `full_name`, `phone`, `email`, `treatment_slug`, `preferred_window`, `priority` (`normal`/`high`), `status` (`New`/`Attempted Contact`/`Contacted`/`Booked`/`Lost`), `lost_reason`, `assigned_to`, `next_followup_at`, `source_page`, `utm_source`, `utm_medium`, `utm_campaign`, `message` |
@@ -117,6 +117,7 @@ $stmt->execute(["Reception", "reception@example.com", password_hash("StrongPassw
 | `e`, `redirect`, `flash`, `flashes`, `old`, `set_old` | `src/helpers.php` | Escaping, redirects, one-time session messages, form repopulation |
 | `clinic`, `setting`, `public_rows` | `src/helpers.php` | Cached settings and public query reads |
 | `clinic_address`, `clinic_map_url` | `src/helpers.php` | Address string and Google/Apple/Android map URLs derived from `clinic_settings` |
+| `format_inr` | `src/helpers.php` | Formats indicative treatment prices as `₹<amount>` |
 | `rate_limit`, `audit`, `client_ip` | `src/helpers.php` | Rate limiting, audit log, client IP |
 | `sanitize_text`, `slugify`, `markdown_to_html`, `is_valid_mobile` | `src/helpers.php` | Input normalisation and safe minimal Markdown |
 | `picture`, `bg_photo`, `treatment_image` | `src/helpers.php` | Responsive `<picture>` (AVIF/WebP/JPEG) and curated photo mapping |

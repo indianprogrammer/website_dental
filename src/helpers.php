@@ -87,6 +87,13 @@ function public_rows(string $key, string $sql, array $params = []): array
     });
 }
 
+/** Format an indicative "from" price in Indian rupees (₹). */
+function format_inr(int|float|string|null $amount): string
+{
+    if ($amount === null || $amount === '' || (int)$amount <= 0) return '';
+    return '₹' . number_format((int)$amount);
+}
+
 /** Full clinic address derived from clinic_settings. */
 function clinic_address(?array $settings = null): string
 {

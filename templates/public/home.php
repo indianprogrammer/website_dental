@@ -69,7 +69,7 @@ $booking = '/book';
           <h3 class="font-serif text-xl font-semibold group-hover:text-tide transition"><?= e($t['title']) ?></h3>
           <p class="text-sm text-muted mt-2 leading-relaxed"><?= e(excerpt((string)$t['summary'], 105)) ?></p>
           <div class="mt-4 flex items-center justify-between text-sm">
-            <span class="font-semibold text-tide"><?= $t['price_from_aud'] ? 'From $' . number_format((int)$t['price_from_aud']) : 'Call for estimate' ?></span>
+            <span class="font-semibold text-tide"><?= ($from = format_inr($t['price_from_inr'] ?? null)) !== '' ? 'From ' . $from : 'Call for estimate' ?></span>
             <span class="group-hover:translate-x-1 transition">→</span>
           </div>
         </div>
@@ -152,7 +152,7 @@ $booking = '/book';
       <h2 class="font-serif text-3xl font-semibold mt-2">Want an estimate before you book?</h2>
       <p class="text-muted mt-3 max-w-xl">Leave your details and we'll send our cosmetic treatment &amp; fee guide, or simply give you a call to talk through likely costs. Fees vary depending on your individual treatment plan.</p>
       <ul class="mt-4 text-sm text-muted space-y-1">
-        <li>✓ Indicative 'from' pricing in AUD</li>
+        <li>✓ Indicative 'from' pricing in ₹</li>
         <li>✓ What to expect at your first visit</li>
         <li>✓ No obligation, no pressure</li>
       </ul>

@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS treatments (
   category TEXT NOT NULL DEFAULT 'General',
   summary TEXT NOT NULL DEFAULT '',
   body_md TEXT NOT NULL DEFAULT '',
-  price_from_aud INTEGER,
+  price_from_inr INTEGER,
   hero_image TEXT NOT NULL DEFAULT '',
   seo_title TEXT NOT NULL DEFAULT '',
   seo_desc TEXT NOT NULL DEFAULT '',

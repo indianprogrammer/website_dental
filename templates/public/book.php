@@ -33,7 +33,7 @@ include __DIR__ . '/partials/page_banner.php';
             <?php foreach ($treatments as $t): [$img, $imgAlt] = treatment_image((string)$t['slug']); ?>
               <label class="choice-card">
                 <input type="radio" name="treatment_slug" value="<?= e($t['slug']) ?>" class="peer sr-only" <?= $selTreatment === $t['slug'] ? 'checked' : '' ?>>
-                <span class="choice-body"><strong><?= e($t['title']) ?></strong><small><?= e($t['category']) ?><?= $t['price_from_aud'] ? ' · from $' . number_format((int)$t['price_from_aud']) : '' ?></small></span>
+                <span class="choice-body"><strong><?= e($t['title']) ?></strong><small><?= e($t['category']) ?><?= ($from = format_inr($t['price_from_inr'] ?? null)) !== '' ? ' · from ' . $from : '' ?></small></span>
               </label>
             <?php endforeach; ?>
           </div>

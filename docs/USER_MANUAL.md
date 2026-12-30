@@ -213,7 +213,7 @@ Edit clinic name, ABN, phone, emergency phone, email, street address, suburb, st
 
 ### Treatments (`/admin/treatments`)
 
-Create, edit, publish/unpublish, and delete treatments. Fields: title, slug (auto-generated from title if blank), category, summary, Markdown body, "from" fee in AUD, hero image (upload JPG/PNG/WebP/AVIF up to 5 MB), SEO title, SEO description, sort order, and published flag. Markdown supports `##`/`###` headings, `-` bullet lists, paragraphs, **bold**, *italic*, and safe links.
+Create, edit, publish/unpublish, and delete treatments. Fields: title, slug (auto-generated from title if blank), category, summary, Markdown body, "from" fee in ₹ (Indian Rupees), hero image (upload JPG/PNG/WebP/AVIF up to 5 MB), SEO title, SEO description, sort order, and published flag. Markdown supports `##`/`###` headings, `-` bullet lists, paragraphs, **bold**, *italic*, and safe links.
 
 ![Admin CMS — treatments](screenshots/admin-cms.png)
 

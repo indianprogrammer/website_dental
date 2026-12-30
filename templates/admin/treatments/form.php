@@ -7,7 +7,7 @@
     <div><label class="form-label">Title *</label><input class="form-input" name="title" required value="<?= e((string)($t['title'] ?? '')) ?>"></div>
     <div><label class="form-label">Slug</label><input class="form-input" name="slug" value="<?= e((string)($t['slug'] ?? '')) ?>" placeholder="auto-generated from title"></div>
     <div><label class="form-label">Category</label><input class="form-input" name="category" value="<?= e((string)($t['category'] ?? 'General')) ?>"></div>
-    <div><label class="form-label">Price from (AUD)</label><input class="form-input" name="price_from_aud" type="number" min="0" value="<?= e((string)($t['price_from_aud'] ?? '')) ?>"></div>
+    <div><label class="form-label">Price from (₹)</label><input class="form-input" name="price_from_inr" type="number" min="0" value="<?= e((string)($t['price_from_inr'] ?? '')) ?>"></div>
   </div>
   <div><label class="form-label">Summary</label><textarea class="form-input" name="summary" rows="2"><?= e((string)($t['summary'] ?? '')) ?></textarea></div>
   <div><label class="form-label">Body (Markdown)</label><textarea class="form-input font-mono text-sm" name="body_md" rows="12"><?= e((string)($t['body_md'] ?? '')) ?></textarea></div>

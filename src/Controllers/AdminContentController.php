@@ -85,7 +85,7 @@ final class AdminContentController
         $category = sanitize_text($_POST['category'] ?? 'General', 60);
         $summary = sanitize_text($_POST['summary'] ?? '', 300);
         $body = trim((string)($_POST['body_md'] ?? ''));
-        $price = trim((string)($_POST['price_from_aud'] ?? ''));
+        $price = trim((string)($_POST['price_from_inr'] ?? ''));
         $priceVal = $price === '' ? null : max(0, (int)$price);
         $seoTitle = sanitize_text($_POST['seo_title'] ?? '', 160);
         $seoDesc = sanitize_text($_POST['seo_desc'] ?? '', 300);
@@ -100,12 +100,12 @@ final class AdminContentController
 
         $pdo = Database::pdo();
         if ($id) {
-            $stmt = $pdo->prepare("UPDATE treatments SET slug=?, title=?, category=?, summary=?, body_md=?, price_from_aud=?, hero_image=?, seo_title=?, seo_desc=?, is_published=?, sort_order=?, updated_at=datetime('now') WHERE id=?");
+            $stmt = $pdo->prepare("UPDATE treatments SET slug=?, title=?, category=?, summary=?, body_md=?, price_from_inr=?, hero_image=?, seo_title=?, seo_desc=?, is_published=?, sort_order=?, updated_at=datetime('now') WHERE id=?");
             $stmt->execute([$slug,$title,$category,$summary,$body,$priceVal,$hero,$seoTitle,$seoDesc,$published,$sort,$id]);
             audit('treatment_updated', 'treatment', $id);
             flash('success', 'Treatment updated.');
         } else {
-            $stmt = $pdo->prepare("INSERT INTO treatments (slug,title,category,summary,body_md,price_from_aud,hero_image,seo_title,seo_desc,is_published,sort_order) VALUES (?,?,?,?,?,?,?,?,?,?,?)");
+            $stmt = $pdo->prepare("INSERT INTO treatments (slug,title,category,summary,body_md,price_from_inr,hero_image,seo_title,seo_desc,is_published,sort_order) VALUES (?,?,?,?,?,?,?,?,?,?,?)");
             $stmt->execute([$slug,$title,$category,$summary,$body,$priceVal,$hero,$seoTitle,$seoDesc,$published,$sort]);
             $id = (int)$pdo->lastInsertId();
             audit('treatment_created', 'treatment', $id);

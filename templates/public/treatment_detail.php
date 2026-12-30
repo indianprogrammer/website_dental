@@ -13,11 +13,11 @@ $phone = $settings['emergency_phone'] ?: $settings['phone'];
       <p class="eyebrow"><?= e($treatment['category']) ?></p>
       <h1 class="font-serif text-4xl lg:text-5xl font-semibold mt-2"><?= e($treatment['title']) ?></h1>
       <p class="text-lg text-muted mt-4 leading-relaxed"><?= e($treatment['summary']) ?></p>
-      <?php if ($treatment['price_from_aud']): ?>
+      <?php if (($from = format_inr($treatment['price_from_inr'] ?? null)) !== ''): ?>
         <div class="inline-flex items-baseline gap-2 mt-5 px-4 py-2 rounded-full bg-mist text-tide">
           <span class="text-xs uppercase tracking-widest font-semibold">From</span>
-          <span class="font-serif text-2xl font-semibold">$<?= number_format((int)$treatment['price_from_aud']) ?></span>
-          <span class="text-xs">AUD · indicative</span>
+          <span class="font-serif text-2xl font-semibold"><?= e($from) ?></span>
+          <span class="text-xs">Indicative</span>
         </div>
       <?php endif; ?>
       <div class="prose mt-8"><?= markdown_to_html((string)$treatment['body_md']) ?></div>

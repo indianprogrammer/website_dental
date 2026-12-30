@@ -28,7 +28,18 @@ final class Database
         } else {
             // Ensure schema exists (idempotent)
             self::migrate();
+            self::upgradeSchema();
             self::seedIfEmpty();
+        }
+    }
+
+    /** Upgrade databases created before the switch from AUD to INR pricing. */
+    private static function upgradeSchema(): void
+    {
+        $columns = array_column(self::$pdo->query('PRAGMA table_info(treatments)')->fetchAll(), 'name');
+        if (in_array('price_from_aud', $columns, true) && !in_array('price_from_inr', $columns, true)) {
+            self::$pdo->exec('ALTER TABLE treatments RENAME COLUMN price_from_aud TO price_from_inr');
+            Cache::flush();
         }
     }
 
@@ -105,7 +116,7 @@ final class Database
                 ['teeth-whitening', 'Teeth Whitening', 'Cosmetic', 'Professional whitening options tailored to your smile and sensitivity.', "## Teeth whitening\n\nProfessional whitening can lighten the shade of your teeth under dental supervision.\n\n### Options\n- In-chair whitening\n- Take-home whitening kits\n\n### Before whitening\nWe'll check your teeth and gums to make sure whitening is suitable and discuss realistic expectations.\n\n*Results vary. Whitening may not be suitable for everyone.*", 450, 'A brighter smile with dentist-supervised whitening.', 'Teeth Whitening Geelong | Harbour Dental', 'Professional teeth whitening in Geelong. Safe, supervised options at Harbour Dental.', 5],
                 ['childrens-dentistry', 'Children\'s Dentistry', 'General', 'Gentle, positive dental visits for children of all ages.', "## Children's dentistry\n\nWe aim to make dental visits comfortable and positive for kids and parents.\n\n### Our approach\n- Gentle check-ups and cleans\n- Education on brushing and healthy habits\n- Early assessment of tooth and jaw development\n\nWe welcome eligible families under the Child Dental Benefits Schedule (CDBS), subject to eligibility and available benefits.\n\n*Please contact us to confirm eligibility and appointment availability.*", 0, 'Building healthy habits for growing smiles.', 'Children\'s Dentist Geelong | Harbour Dental', 'Friendly children\'s dentistry in Geelong. Gentle care for growing smiles at Harbour Dental.', 6],
             ];
-            $stmt = self::$pdo->prepare('INSERT INTO treatments (slug,title,category,summary,body_md,price_from_aud,hero_image,seo_title,seo_desc,sort_order) VALUES (?,?,?,?,?,?,?,?,?,?)');
+            $stmt = self::$pdo->prepare('INSERT INTO treatments (slug,title,category,summary,body_md,price_from_inr,hero_image,seo_title,seo_desc,sort_order) VALUES (?,?,?,?,?,?,?,?,?,?)');
             foreach ($treatments as $t) {
                 $stmt->execute([$t[0], $t[1], $t[2], $t[3], $t[4], $t[5] ?: null, '', $t[7], $t[8], $t[9]]);
             }

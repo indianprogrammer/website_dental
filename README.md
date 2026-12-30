@@ -48,7 +48,7 @@ The SQLite database is created automatically at `data/clinic.sqlite` (outside th
 - KPI dashboard: new today, uncontacted, high priority, upcoming appointments, overdue follow-ups, 7/30-day conversion rate
 - Lead pipeline (`New → Attempted Contact → Contacted → Booked → Lost` with lost reason), priority flag, assignment, `next_followup_at`, timestamped notes/call log, click-to-call/email, search/filter, CSV export
 - Appointments schedule: filter by status, confirm/cancel/mark attended (prevents double-booking a confirmed slot), linked to the source lead
-- CMS: clinic profile, treatments (Markdown, AUD "from" fee, SEO fields, image upload), practitioners (photo, bio, AHPRA ref), FAQs; saving purges the public fragment/HTML cache
+- CMS: clinic profile, treatments (Markdown, ₹ "from" fee, SEO fields, image upload), practitioners (photo, bio, AHPRA ref), FAQs; saving purges the public fragment/HTML cache
 
 **Operations:** `scripts/backup.sh` performs a WAL-safe `sqlite3 .backup` with gzip and 30-day rotation; `scripts/screenshots.py` regenerates all documentation screenshots via headless Chrome; `public/robots.txt` and `public/sitemap.php` cover SEO.
 

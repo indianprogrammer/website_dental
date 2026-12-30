@@ -3,10 +3,10 @@
   <a class="btn btn-primary btn-sm" href="/admin/treatments/new">+ New treatment</a>
 </div>
 <div class="bg-white rounded-2xl border border-line overflow-x-auto">
-<table class="admin-table"><thead><tr><th>Title</th><th>Slug</th><th>Category</th><th>From (AUD)</th><th>Published</th><th></th></tr></thead><tbody>
+<table class="admin-table"><thead><tr><th>Title</th><th>Slug</th><th>Category</th><th>From (₹)</th><th>Published</th><th></th></tr></thead><tbody>
 <?php foreach ($treatments as $t): ?><tr>
   <td class="font-semibold"><?= e($t['title']) ?></td><td class="text-muted font-mono text-xs"><?= e($t['slug']) ?></td>
-  <td><?= e($t['category']) ?></td><td><?= $t['price_from_aud'] ? '$'.number_format((int)$t['price_from_aud']) : '—' ?></td>
+  <td><?= e($t['category']) ?></td><td><?= format_inr($t['price_from_inr'] ?? null) ?: '—' ?></td>
   <td><?= $t['is_published'] ? 'Yes' : 'Draft' ?></td>
   <td class="text-right whitespace-nowrap">
     <a class="text-tide text-sm hover:underline" href="/admin/treatments/<?= (int)$t['id'] ?>/edit">Edit</a>

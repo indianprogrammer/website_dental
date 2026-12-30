@@ -17,7 +17,7 @@ include __DIR__ . '/partials/page_banner.php';
           <h2 class="font-serif text-xl font-semibold group-hover:text-tide transition"><?= e($t['title']) ?></h2>
           <p class="text-sm text-muted mt-2 leading-relaxed"><?= e(excerpt((string)$t['summary'], 130)) ?></p>
           <div class="mt-5 flex items-center justify-between text-sm">
-            <span class="font-semibold text-tide"><?= $t['price_from_aud'] ? 'From $' . number_format((int)$t['price_from_aud']) : 'Call for estimate' ?></span>
+            <span class="font-semibold text-tide"><?= ($from = format_inr($t['price_from_inr'] ?? null)) !== '' ? 'From ' . $from : 'Call for estimate' ?></span>
             <span class="group-hover:translate-x-1 transition">→</span>
           </div>
         </div>

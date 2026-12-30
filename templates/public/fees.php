@@ -1,7 +1,7 @@
 <?php
 $bannerEyebrow = 'Fees & payment options';
 $bannerTitle = 'Clear costs, no surprises';
-$bannerText = "The figures below are indicative 'from' prices in AUD. Your dentist will provide a personalised written treatment plan and exact fees before treatment begins.";
+$bannerText = "The figures below are indicative 'from' prices in Indian Rupees (₹). Your dentist will provide a personalised written treatment plan and exact fees before treatment begins.";
 $bannerBg = 'bg-tools';
 include __DIR__ . '/partials/page_banner.php';
 ?>
@@ -15,7 +15,7 @@ include __DIR__ . '/partials/page_banner.php';
         <?php foreach ($treatments as $t): ?>
           <tr class="hover:bg-paper/60">
             <td class="px-5 py-3 font-medium"><a class="text-tide hover:underline" href="/treatments/<?= e($t['slug']) ?>"><?= e($t['title']) ?></a></td>
-            <td class="px-5 py-3 font-semibold"><?= $t['price_from_aud'] ? '$' . number_format((int)$t['price_from_aud']) : 'On consultation' ?></td>
+            <td class="px-5 py-3 font-semibold"><?= format_inr($t['price_from_inr'] ?? null) ?: 'On consultation' ?></td>
             <td class="px-5 py-3 text-muted"><?= e(excerpt((string)$t['summary'], 90)) ?></td>
           </tr>
         <?php endforeach; ?>
