@@ -86,15 +86,24 @@ Open:
 | http://127.0.0.1:8081/robots.txt | Crawler directives |
 | http://127.0.0.1:8081/sitemap.xml | XML sitemap |
 
-Every subsequent command needs `--port 8081` because the default port is `8080`:
+`install` saves the resolved port, host and mode to `data/deploy.conf`, so later commands reuse them automatically:
 
 ```bash
-./scripts/deploy.sh restart --port 8081
-./scripts/deploy.sh logs --port 8081 -f
-./scripts/deploy.sh stop --port 8081
+./scripts/deploy.sh restart          # remembers port 8081
+./scripts/deploy.sh logs -f
+./scripts/deploy.sh stop
+./scripts/deploy.sh status
 ```
 
-> Tip: export `PORT=8081` to avoid repeating `--port 8081` in a shell session.
+To move the site to another port, pass `--port` to `install` or directly to `restart` — the service unit and `data/deploy.conf` are updated automatically:
+
+```bash
+./scripts/deploy.sh install --port 8082
+# or, on an existing install:
+./scripts/deploy.sh restart --port 8082
+```
+
+Settings precedence is **CLI flags → environment variables → `data/deploy.conf` → built-in defaults**, so `PORT=8083 ./scripts/deploy.sh restart` also works and persists the new port.
 
 ## 4. Production install (root + Apache domain)
 
@@ -158,6 +167,8 @@ Every command exits non-zero on failure, so they are safe to use in CI/CD or pro
 | `--journal` | off | Read `journalctl` instead of log files (systemd modes) |
 | `--purge-data` | off | With `uninstall`, also delete `data/` (destructive) |
 
+`data/deploy.conf` is written by `install` (and updated whenever the port or host changes), then read by every later command. CLI flags take precedence over environment variables, which take precedence over `data/deploy.conf`, which takes precedence over the built-in defaults. `uninstall` removes the file.
+
 Application environment variables (`APP_URL`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET`, `CLINIC_NOTIFY_EMAIL`, `BACKUP_DIR`) are documented in [Installation §4](INSTALLATION.md#4-environment-variables-optional) and [Deployment §1](DEPLOYMENT.md#1-deploy-the-application).
 
 ## 7. Logs
@@ -208,6 +219,7 @@ Store copies off-site and encrypt them — backups contain patient contact detai
 | `PHP 8.3+ required` | Install PHP 8.3+ CLI (`php -v`) and enable `pdo_sqlite`, `mbstring`, `json`, `openssl`. |
 | `System user 'www-data' does not exist` | Pass `--app-user <existing-user>`, e.g. `sudo ./scripts/deploy.sh install --app-user deploy`. |
 | `Address already in use` / not responding | Another process is on `PORT`. Check `ss -ltnp \| grep :8080`; stop it or choose `--port 8081`. |
+| `Restarted but http://localhost:8080/ is not responding` after changing the port | The installed port was still `8080`. Run `./scripts/deploy.sh install --port <NEW_PORT>` or `./scripts/deploy.sh restart --port <NEW_PORT>` — the script rewrites the service unit, saves `data/deploy.conf`, and restarts on the new port. Plain `restart` now uses the saved port. |
 | `Started but http://... is not responding` | Run `./scripts/deploy.sh logs -n 50` (or `--journal`) to see PHP errors; check `./scripts/deploy.sh doctor`. |
 | Service enabled but does not start at boot | User mode requires a lingering user session: `loginctl enable-linger "$USER"`. System mode: `sudo systemctl is-enabled harbour-dental`. |
 | Permission denied writing to `data/` | Re-run `sudo ./scripts/deploy.sh install` to restore ownership/permissions, or fix manually (`chown -R "$USER" data public/uploads` in user mode). |

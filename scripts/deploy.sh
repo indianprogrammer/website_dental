@@ -5,16 +5,28 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+CONFIG_FILE="$ROOT/data/deploy.conf"
 SERVICE="harbour-dental"
+
+# Persisted install settings: CLI flags > environment > deploy.conf > built-in defaults.
+CFG_PORT="" CFG_HOST="" CFG_MODE="" CFG_APP_USER="" CFG_DOMAIN="" CFG_WEB_SERVER=""
+if [ -f "$CONFIG_FILE" ]; then
+  while IFS='=' read -r key val; do
+    case "$key" in
+      PORT|HOST|MODE|APP_USER|DOMAIN|WEB_SERVER) printf -v "CFG_$key" '%s' "$val" ;;
+    esac
+  done < "$CONFIG_FILE"
+fi
+
 PHP_BIN="${PHP_BIN:-$(command -v php || true)}"
-HOST="${HOST:-0.0.0.0}"         # listen on all interfaces by default
+HOST="${HOST:-${CFG_HOST:-0.0.0.0}}"     # listen on all interfaces by default
 CHECK_HOST="${CHECK_HOST:-127.0.0.1}"
 PROXY_TARGET="${PROXY_TARGET:-127.0.0.1}"
-PORT="${PORT:-8080}"
-MODE="${MODE:-auto}"            # auto | system | user | direct
-APP_USER="${APP_USER:-www-data}"
-DOMAIN="${DOMAIN:-}"            # optional Apache reverse-proxy vhost (system mode)
-WEB_SERVER="${WEB_SERVER:-auto}" # auto | apache2 | none
+PORT="${PORT:-${CFG_PORT:-8080}}"
+MODE="${MODE:-${CFG_MODE:-auto}}"        # auto | system | user | direct
+APP_USER="${APP_USER:-${CFG_APP_USER:-www-data}}"
+DOMAIN="${DOMAIN:-${CFG_DOMAIN:-}}"      # optional Apache reverse-proxy vhost (system mode)
+WEB_SERVER="${WEB_SERVER:-${CFG_WEB_SERVER:-auto}}" # auto | apache2 | none
 LOG_DIR="$ROOT/data/logs"
 ACCESS_LOG="$LOG_DIR/access.log"
 ERROR_LOG="$LOG_DIR/error.log"
@@ -62,6 +74,8 @@ Options:
   --journal        Read systemd journal instead of log files
   --purge-data     With uninstall: also delete data/ (destructive)
 
+Settings are saved to data/deploy.conf on install and reused by later commands.
+Precedence: CLI flags > environment > data/deploy.conf > built-in defaults.
 Environment overrides: PORT, HOST, MODE, APP_USER, DOMAIN, PHP_BIN
 
 Examples:
@@ -71,6 +85,8 @@ Examples:
   sudo ./scripts/deploy.sh logs -f
 
   ./scripts/deploy.sh install --port 8081        # local user service
+  ./scripts/deploy.sh restart                    # remembers port 8081
+  ./scripts/deploy.sh restart --port 8082        # switches port automatically
   ./scripts/deploy.sh logs -n 200
 EOF
 }
@@ -326,6 +342,45 @@ wait_ready() {
   return 1
 }
 
+save_config() {
+  mkdir -p "$ROOT/data"
+  cat > "$CONFIG_FILE" <<EOF
+# Saved by scripts/deploy.sh; CLI flags and environment variables override these.
+PORT=$PORT
+HOST=$HOST
+MODE=$MODE
+APP_USER=$APP_USER
+DOMAIN=$DOMAIN
+WEB_SERVER=$WEB_SERVER
+EOF
+  ok "Settings saved: $CONFIG_FILE (port $PORT, host $HOST, mode $MODE)"
+}
+
+UNIT_UPDATED=0
+sync_unit_if_needed() {
+  UNIT_UPDATED=0
+  local config_changed=0
+  if [ -f "$CONFIG_FILE" ] && { [ "$PORT" != "$CFG_PORT" ] || [ "$HOST" != "$CFG_HOST" ]; }; then
+    config_changed=1
+  fi
+  if [ "$SYSTEMD" = 1 ] && [ -f "$UNIT" ]; then
+    if ! grep -Fq -- "-S $HOST:$PORT " "$UNIT"; then
+      info "Port/host changed; updating service unit to $HOST:$PORT"
+      write_unit
+      UNIT_UPDATED=1
+    fi
+  elif [ "$SYSTEMD" = 0 ] && pid_alive; then
+    local pid cmd
+    pid="$(cat "$PID_FILE")"
+    cmd="$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null || true)"
+    if [ -n "$cmd" ] && ! printf '%s' "$cmd" | grep -Fq -- "-S $HOST:$PORT"; then
+      info "Port/host changed; restarting background process on $HOST:$PORT"
+      "$0" stop --port "$PORT" --host "$HOST" --mode "$MODE" >/dev/null
+    fi
+  fi
+  if [ "$config_changed" = 1 ]; then save_config; fi
+}
+
 # ------------------------------------------------------------------ commands
 case "$COMMAND" in
   install)
@@ -338,6 +393,7 @@ case "$COMMAND" in
     install_backup_cron
     install_logrotate
     if [ -n "$DOMAIN" ]; then install_apache_vhost; fi
+    save_config
     echo
     ok "Installation complete (mode: $MODE, URL: $DISPLAY_URL)"
     info "Next: $0 enable && $0 start && $0 status"
@@ -352,12 +408,12 @@ case "$COMMAND" in
       "${CTL[@]}" daemon-reload
       ok "Service unit removed"
     else
-      "$0" stop --port "$PORT" --host "$HOST" --mode "$MODE" 2>/dev/null || true
+      if pid_alive; then "$0" stop --port "$PORT" --host "$HOST" --mode "$MODE" 2>/dev/null || true; fi
       info "No systemd unit installed"
     fi
     remove_apache_vhost
     remove_backup_cron
-    rm -f "/etc/logrotate.d/$SERVICE" 2>/dev/null || true
+    rm -f "/etc/logrotate.d/$SERVICE" "$CONFIG_FILE" 2>/dev/null || true
     if [ "$PURGE_DATA" = 1 ]; then
       rm -rf "$ROOT/data"
       ok "Database, cache and logs deleted"
@@ -367,6 +423,7 @@ case "$COMMAND" in
     ;;
 
   enable)
+    sync_unit_if_needed
     if [ "$SYSTEMD" = 1 ]; then
       [ -f "$UNIT" ] || die "Service not installed; run '$0 install' first"
       "${CTL[@]}" enable "$SERVICE"
@@ -397,9 +454,14 @@ case "$COMMAND" in
     ;;
 
   start)
+    sync_unit_if_needed
     if [ "$SYSTEMD" = 1 ]; then
       [ -f "$UNIT" ] || die "Service not installed; run '$0 install' first"
-      "${CTL[@]}" start "$SERVICE"
+      if [ "$UNIT_UPDATED" = 1 ] && "${CTL[@]}" is-active --quiet "$SERVICE"; then
+        "${CTL[@]}" restart "$SERVICE"
+      else
+        "${CTL[@]}" start "$SERVICE"
+      fi
     else
       if pid_alive; then info "Already running (PID $(cat "$PID_FILE"))"; else
         mkdir -p "$LOG_DIR"
@@ -427,11 +489,12 @@ case "$COMMAND" in
     ;;
 
   restart)
+    sync_unit_if_needed
     if [ "$SYSTEMD" = 1 ]; then
       [ -f "$UNIT" ] || die "Service not installed; run '$0 install' first"
       "${CTL[@]}" restart "$SERVICE"
     else
-      "$0" stop --port "$PORT" --host "$HOST" --mode "$MODE"
+      if pid_alive; then "$0" stop --port "$PORT" --host "$HOST" --mode "$MODE"; fi
       "$0" start --port "$PORT" --host "$HOST" --mode "$MODE"
     fi
     wait_ready && ok "Website responding at $DISPLAY_URL" || die "Restarted but $DISPLAY_URL is not responding; check '$0 logs'"
