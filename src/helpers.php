@@ -345,14 +345,21 @@ function picture(string $name, string $alt, int $width, int $height, string $cla
         . '</picture>';
 }
 
-/** Decorative full-bleed background photo layer with high-contrast gradient overlay and parallax. */
-function bg_photo(string $name, string $tone = 'light', bool $eager = false, float $speed = 0.18): string
+/** Decorative full-bleed background photo layer with gradient overlay and multi-plane parallax. */
+function bg_photo(string $name, string $tone = 'light', bool $eager = false, float $speed = 0.32): string
 {
     $tone = in_array($tone, ['light', 'dark', 'soft'], true) ? $tone : 'light';
-    $speed = max(0.05, min(0.35, $speed));
+    $speed = max(0.08, min(0.50, $speed));
+    $atmoSpeed = min(0.65, $speed * 1.7);
     return '<div class="bg-photo-layer bg-photo-' . $tone . '" aria-hidden="true"'
         . ' data-parallax="' . number_format($speed, 2, '.', '') . '">'
         . picture($name, '', 1600, 900, 'w-full h-full object-cover', $eager, '100vw')
+        . '</div>'
+        . '<div class="parallax-atmosphere atmo-' . $tone . '" aria-hidden="true"'
+        . ' data-parallax="' . number_format($atmoSpeed, 2, '.', '') . '">'
+        . '<span class="atmo-orb atmo-orb-a"></span>'
+        . '<span class="atmo-orb atmo-orb-b"></span>'
+        . '<span class="atmo-ray"></span>'
         . '</div>';
 }
 

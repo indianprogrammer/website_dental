@@ -7,8 +7,10 @@ $phone = $settings['emergency_phone'] ?: $settings['phone'];
   <div class="grid lg:grid-cols-12 gap-10 items-start">
     <div class="lg:col-span-7">
       <?php [$img, $imgAlt] = treatment_image((string)$treatment['slug']); ?>
-      <div class="rounded-3xl overflow-hidden border border-line bg-mist mb-7 shadow-sm anim-rise">
-        <?= picture($img, $imgAlt, 800, 560, 'w-full h-56 sm:h-72 object-cover', true, '(max-width: 1024px) 100vw, 58vw') ?>
+      <div class="anim-rise">
+        <div class="rounded-3xl overflow-hidden border border-line bg-mist mb-7 shadow-md" data-tilt data-depth="0.10">
+          <?= picture($img, $imgAlt, 800, 560, 'w-full h-56 sm:h-72 object-cover', true, '(max-width: 1024px) 100vw, 58vw') ?>
+        </div>
       </div>
       <p class="eyebrow"><?= e($treatment['category']) ?></p>
       <h1 class="font-serif text-4xl lg:text-5xl font-semibold mt-2"><?= e($treatment['title']) ?></h1>

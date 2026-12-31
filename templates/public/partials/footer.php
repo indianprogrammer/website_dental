@@ -4,7 +4,7 @@ $hours = json_decode((string)($settings['hours_json'] ?? '{}'), true) ?: [];
 ?>
 <footer class="bg-ink text-white/80 relative overflow-hidden mt-20 pb-24 lg:pb-0">
   <?= bg_photo('bg-clinic', 'dark') ?>
-  <div class="relative z-10">
+  <div class="relative z-10" data-depth="0.07">
   <div class="max-w-6xl mx-auto px-5 py-14 grid grid-cols-1 md:grid-cols-3 gap-10">
     <div class="reveal">
       <div class="flex items-center gap-3 mb-4">

@@ -26,25 +26,36 @@
     if (header) header.classList.toggle('scrolled', window.scrollY > 8);
   }
 
-  // Subtle depth parallax on full-bleed photographic background layers.
-  // Only active when JS is running and the visitor allows motion.
+  // Multi-plane 3D parallax + pointer tilt. Active only with JS and motion allowed.
   var parallaxItems = [];
   var parallaxTicking = false;
   var motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var coarseQuery = window.matchMedia ? window.matchMedia('(pointer: coarse)') : null;
 
   function parallaxAllowed() {
     return !(motionQuery && motionQuery.matches);
   }
 
+  function tiltAllowed() {
+    return parallaxAllowed() && (!coarseQuery || !coarseQuery.matches);
+  }
+
   function collectParallax(root) {
     parallaxItems = [];
-    (root || document).querySelectorAll('.bg-photo-layer[data-parallax]').forEach(function (layer) {
-      var speed = parseFloat(layer.getAttribute('data-parallax'));
+    (root || document).querySelectorAll('[data-parallax]').forEach(function (el) {
+      var speed = parseFloat(el.getAttribute('data-parallax'));
+      var kind = el.classList.contains('bg-photo-layer') ? 'layer'
+        : el.classList.contains('parallax-atmosphere') ? 'atmosphere' : 'layer';
       parallaxItems.push({
-        layer: layer,
-        picture: layer.querySelector('picture'),
-        speed: isNaN(speed) ? 0.18 : speed
+        el: el,
+        picture: kind === 'layer' ? el.querySelector('picture') : null,
+        kind: kind,
+        speed: isNaN(speed) ? 0.32 : speed
       });
+    });
+    (root || document).querySelectorAll('[data-depth]').forEach(function (el) {
+      var speed = parseFloat(el.getAttribute('data-depth'));
+      parallaxItems.push({ el: el, kind: 'depth', speed: isNaN(speed) ? 0.14 : speed });
     });
     updateParallax();
   }
@@ -53,16 +64,31 @@
     parallaxTicking = false;
     if (!document.documentElement.classList.contains('js-parallax')) return;
     var vh = window.innerHeight || document.documentElement.clientHeight;
-    var damp = (window.innerWidth || 0) < 768 ? 0.55 : 1;
+    var narrow = (window.innerWidth || 0) < 768;
+    var damp = narrow ? 0.5 : 1;
     parallaxItems.forEach(function (item) {
-      var host = item.layer.parentElement;
-      if (!host || !item.picture) return;
+      var host = item.kind === 'depth' ? item.el : item.el.parentElement;
+      if (!host) return;
+      if (item.kind === 'layer' && !item.picture) return;
       var rect = host.getBoundingClientRect();
-      if (rect.bottom < -120 || rect.top > vh + 120) return;
-      var offset = (rect.top + rect.height / 2 - vh / 2) * -item.speed * damp;
-      var limit = rect.height * 0.1;
+      if (rect.bottom < -160 || rect.top > vh + 160) return;
+      var centerDelta = rect.top + rect.height / 2 - vh / 2;
+      // Background planes and foreground content travel in opposite directions for real depth.
+      var direction = item.kind === 'depth' ? 1 : -1;
+      var limit = item.kind === 'depth'
+        ? Math.min(rect.height, vh) * 0.055
+        : rect.height * (item.kind === 'atmosphere' ? 0.24 : 0.20);
+      var offset = centerDelta * item.speed * damp * direction;
       offset = Math.max(-limit, Math.min(limit, offset));
-      item.picture.style.setProperty('--parallax-y', offset.toFixed(1) + 'px');
+      if (item.kind === 'layer') {
+        item.picture.style.setProperty('--parallax-y', offset.toFixed(1) + 'px');
+        var tilt = Math.max(-1.6, Math.min(1.6, centerDelta / vh * 1.8 * damp));
+        item.picture.style.setProperty('--parallax-rx', tilt.toFixed(2) + 'deg');
+      } else if (item.kind === 'atmosphere') {
+        item.el.style.setProperty('--parallax-y', offset.toFixed(1) + 'px');
+      } else {
+        item.el.style.setProperty('--depth-y', offset.toFixed(1) + 'px');
+      }
     });
   }
 
@@ -72,29 +98,67 @@
     window.requestAnimationFrame(updateParallax);
   }
 
-  function syncParallaxMode() {
-    var allowed = parallaxAllowed();
-    document.documentElement.classList.toggle('js-parallax', allowed);
-    if (!allowed) {
-      parallaxItems.forEach(function (item) {
-        if (item.picture) item.picture.style.removeProperty('--parallax-y');
+  function clearMotionVars() {
+    parallaxItems.forEach(function (item) {
+      if (item.kind === 'layer' && item.picture) {
+        item.picture.style.removeProperty('--parallax-y');
+        item.picture.style.removeProperty('--parallax-rx');
+      } else if (item.kind === 'atmosphere') {
+        item.el.style.removeProperty('--parallax-y');
+      } else {
+        item.el.style.removeProperty('--depth-y');
+      }
+    });
+    document.querySelectorAll('[data-tilt]').forEach(function (el) {
+      ['--tilt-x', '--tilt-y', '--tilt-lift', '--glare', '--glare-x', '--glare-y'].forEach(function (prop) {
+        el.style.removeProperty(prop);
       });
-    } else {
-      updateParallax();
-    }
+    });
+  }
+
+  function syncMotionMode() {
+    document.documentElement.classList.toggle('js-parallax', parallaxAllowed());
+    document.documentElement.classList.toggle('js-tilt', tiltAllowed());
+    if (!parallaxAllowed() || !tiltAllowed()) clearMotionVars();
+    if (parallaxAllowed()) updateParallax();
+  }
+
+  function bindTilt(root) {
+    (root || document).querySelectorAll('[data-tilt]:not([data-tilt-bound])').forEach(function (el) {
+      el.setAttribute('data-tilt-bound', '1');
+      el.addEventListener('pointermove', function (evt) {
+        if (!tiltAllowed() || evt.pointerType === 'touch') return;
+        var rect = el.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        var nx = ((evt.clientX - rect.left) / rect.width - 0.5) * 2;
+        var ny = ((evt.clientY - rect.top) / rect.height - 0.5) * 2;
+        el.style.setProperty('--tilt-x', (-ny * 7).toFixed(2) + 'deg');
+        el.style.setProperty('--tilt-y', (nx * 8).toFixed(2) + 'deg');
+        el.style.setProperty('--glare-x', ((nx + 1) * 50).toFixed(1) + '%');
+        el.style.setProperty('--glare-y', ((ny + 1) * 50).toFixed(1) + '%');
+        el.style.setProperty('--glare', '0.9');
+      });
+      el.addEventListener('pointerleave', function () {
+        el.style.setProperty('--tilt-x', '0deg');
+        el.style.setProperty('--tilt-y', '0deg');
+        el.style.setProperty('--glare', '0');
+      });
+    });
   }
 
   document.addEventListener('DOMContentLoaded', function () {
     observeReveals(document);
     syncHeader();
-    syncParallaxMode();
+    syncMotionMode();
     collectParallax(document);
+    bindTilt(document);
     window.addEventListener('scroll', function () { syncHeader(); requestParallax(); }, { passive: true });
     window.addEventListener('resize', requestParallax, { passive: true });
-    if (motionQuery) {
-      if (motionQuery.addEventListener) motionQuery.addEventListener('change', syncParallaxMode);
-      else if (motionQuery.addListener) motionQuery.addListener(syncParallaxMode);
-    }
+    [motionQuery, coarseQuery].forEach(function (mq) {
+      if (!mq) return;
+      if (mq.addEventListener) mq.addEventListener('change', syncMotionMode);
+      else if (mq.addListener) mq.addListener(syncMotionMode);
+    });
   });
 
   document.body.addEventListener('htmx:afterSwap', function (evt) {
@@ -106,6 +170,7 @@
     }
     observeReveals(evt.detail.target);
     collectParallax(document);
+    bindTilt(evt.detail.target);
     syncHeader();
   });
 
