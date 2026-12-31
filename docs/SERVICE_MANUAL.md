@@ -56,6 +56,7 @@ On `install` the script:
 4. Writes the service unit and calls `daemon-reload` (systemd modes).
 5. Installs a daily 02:15 WAL-safe SQLite backup cron and (root mode) daily log rotation.
 6. If `--domain` is provided (root mode), enables Apache proxy modules, writes `/etc/apache2/sites-available/harbour-dental.conf`, runs `a2ensite` and `apache2ctl configtest`, and reloads Apache if active.
+7. Saves the resolved port, host and mode to `data/deploy.conf` so every later command reuses them without repeating `--port`.
 
 ## 3. Quick install (local / user service)
 
@@ -111,7 +112,7 @@ Settings precedence is **CLI flags → environment variables → `data/deploy.co
 sudo git clone <repo-url> /var/www/website_dental
 cd /var/www/website_dental
 
-# Install service, backup cron, log rotation and Apache reverse proxy on port 80
+# Install service on 0.0.0.0:8080, backup cron, log rotation and Apache vhost on port 80
 sudo ./scripts/deploy.sh install --domain dental.example.com --app-user www-data
 
 # Enable at boot, start now, verify health

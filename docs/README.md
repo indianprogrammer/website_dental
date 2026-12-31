@@ -5,7 +5,7 @@ Complete manuals for installing, using, operating and extending the Harbour Dent
 ## Manuals
 
 1. [Installation & setup guide](INSTALLATION.md) — requirements, first run, default login, environment variables, smoke test
-2. [Installation & service management manual](SERVICE_MANUAL.md) — `scripts/deploy.sh` install, enable/disable, start/stop/restart, logs, backups, troubleshooting
+2. [Installation & service management manual](SERVICE_MANUAL.md) — `scripts/deploy.sh` install, enable/disable, start/stop/restart, persisted port/host settings, changing ports, logs, backups, troubleshooting
 3. [User manual](USER_MANUAL.md) — public website, appointment booking, lead forms, admin CRM/CMS, site content, settings & SEO
 4. [Deployment & operations guide](DEPLOYMENT.md) — HTTPS, backups, email/SMS, Turnstile, security checklist
 5. [Developer guide](DEVELOPER_GUIDE.md) — routes, schema, helpers, templates, caching, screenshot regeneration

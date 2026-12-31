@@ -18,7 +18,7 @@ The public web root is `public/`. Everything else (`src/`, `templates/`, `migrat
    sudo ./scripts/deploy.sh start
    sudo ./scripts/deploy.sh doctor
    ```
-   The service binds to `0.0.0.0:8080` (all interfaces) by default; change the port with `--port` or restrict to loopback with `--host 127.0.0.1`. Apache proxies to `127.0.0.1:8080`. For Nginx/PHP-FPM instead, point the document root at `/var/www/website_dental/public`, route all non-file requests to `public/index.php` (`try_files $uri $uri/ /index.php?$query_string;`), and run `sudo ./scripts/deploy.sh install --web-server none`.
+   The service binds to `0.0.0.0:8080` (all interfaces) by default; change the port with `--port` or restrict to loopback with `--host 127.0.0.1`. Installed settings are saved in `data/deploy.conf` so later commands reuse them automatically, and `restart --port <N>` rewrites the service unit and updates the saved port. Apache proxies to `127.0.0.1:$PORT` (8080 by default). For Nginx/PHP-FPM instead, point the document root at `/var/www/website_dental/public`, route all non-file requests to `public/index.php` (`try_files $uri $uri/ /index.php?$query_string;`), and run `sudo ./scripts/deploy.sh install --web-server none`.
 3. On the first request, `src/bootstrap.php` creates `data/clinic.sqlite`, applies migrations, and seeds settings, the owner user, treatments, practitioners, and FAQs.
 4. **Change the default owner password immediately** (see [Installation §3](INSTALLATION.md#3-seeded-owner-account)):
    - Default: `admin@x3m.in` / `admin`
@@ -62,6 +62,8 @@ sudo ./scripts/deploy.sh logs --journal      # read systemd journal
 sudo ./scripts/deploy.sh backup              # on-demand WAL-safe backup
 sudo ./scripts/deploy.sh uninstall           # remove unit & cron (keeps data/)
 ```
+
+All lifecycle commands read the saved port/host/mode from `data/deploy.conf`, so you do not need to repeat `--port` after install. To change the port on an existing install, run `sudo ./scripts/deploy.sh restart --port 8082` (or reinstall with `install --port 8082`); the unit and saved config are updated automatically. Precedence: CLI flags → environment variables → `data/deploy.conf` → built-in defaults.
 
 Logs are written to `data/logs/access.log` and `data/logs/error.log` (rotated daily when installed as a root systemd service). With `--domain`, Apache writes its own logs to the Apache log directory. Without systemd, the same commands manage a PID file in `data/service.pid` and log to the same files. Full command reference, options and troubleshooting: [Installation & service management manual](SERVICE_MANUAL.md).
 

@@ -10,7 +10,7 @@ A complete, dependency-free PHP 8.3+ website and reception CRM for one Indian de
 | --- | --- |
 | [Documentation index & screenshot gallery](docs/README.md) | Every screen, desktop/mobile, public and admin |
 | [Installation & setup guide](docs/INSTALLATION.md) | Requirements, first run, seeded accounts, environment variables, verification |
-| [Installation & service management manual](docs/SERVICE_MANUAL.md) | Step-by-step `scripts/deploy.sh`: install, enable, disable, start, stop, restart, logs, backup, troubleshooting |
+| [Installation & service management manual](docs/SERVICE_MANUAL.md) | Step-by-step `scripts/deploy.sh`: install, enable, disable, start, stop, restart, change port, logs, backup, troubleshooting |
 | [User manual](docs/USER_MANUAL.md) | Public site walkthrough, booking, callback forms, admin CRM/CMS, settings & SEO step-by-step |
 | [Deployment & operations guide](docs/DEPLOYMENT.md) | HTTPS, cron backups, Turnstile, notifications, security checklist |
 | [Developer guide](docs/DEVELOPER_GUIDE.md) | Architecture, routes, database schema, helpers, caching, screenshot regeneration |
@@ -60,7 +60,7 @@ sudo ./scripts/deploy.sh install --domain dental.example.com
 sudo ./scripts/deploy.sh enable && sudo ./scripts/deploy.sh start
 ```
 
-`install` checks PHP and extensions, prepares directories and the SQLite database, writes the systemd unit (system or `--user`), schedules daily WAL-safe backups and log rotation, and optionally installs an Apache vhost. See the [service management manual](docs/SERVICE_MANUAL.md) for every command, option and troubleshooting step.
+`install` checks PHP and extensions, prepares directories and the SQLite database, writes the systemd unit (system or `--user`), schedules daily WAL-safe backups and log rotation, and optionally installs an Apache vhost. The service binds to `0.0.0.0:8080` (all interfaces) by default and saves its port/host/mode to `data/deploy.conf`, so later commands reuse them automatically. Change ports anytime with `./scripts/deploy.sh install --port 8082` or `./scripts/deploy.sh restart --port 8082` — the unit and saved settings update automatically (precedence: CLI flags → environment → `data/deploy.conf` → defaults). See the [service management manual](docs/SERVICE_MANUAL.md) for every command, option and troubleshooting step.
 
 ## Features
 
@@ -79,7 +79,7 @@ sudo ./scripts/deploy.sh enable && sudo ./scripts/deploy.sh start
 - **Users (`/admin/users`)** and **System (`/admin/system`):** staff account CRUD and roles, cache purge, SQLite backup download, password change, audit log
 - All prices display with ₹; `$` and `AUD` are removed from the codebase and database
 
-**Operations:** `scripts/deploy.sh` installs and manages the site as a service (`install`, `enable`, `disable`, `start`, `stop`, `restart`, `status`, `logs`, `backup`, `doctor`) via systemd, systemd --user, or a direct PID-file fallback, with optional Apache vhost and daily backup cron; `scripts/backup.sh` performs a WAL-safe `sqlite3 .backup` with gzip and 30-day rotation; `scripts/screenshots.py` regenerates all documentation screenshots via headless Chrome; `/robots.txt`, `/sitemap.xml` and `/sitemap.php` are served dynamically from the database.
+**Operations:** `scripts/deploy.sh` installs and manages the site as a service (`install`, `enable`, `disable`, `start`, `stop`, `restart`, `status`, `logs`, `backup`, `doctor`) via systemd, systemd --user, or a direct PID-file fallback, with persisted port/host settings, automatic unit updates when changing ports, optional Apache vhost and daily backup cron; `scripts/backup.sh` performs a WAL-safe `sqlite3 .backup` with gzip and 30-day rotation; `scripts/screenshots.py` regenerates all documentation screenshots via headless Chrome; `/robots.txt`, `/sitemap.xml` and `/sitemap.php` are served dynamically from the database.
 
 ## Environment variables (optional)
 
