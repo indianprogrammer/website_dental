@@ -4,7 +4,7 @@ $booking = '/book';
 ?>
 <!-- Hero -->
 <section id="hero" class="relative overflow-hidden bg-gradient-to-b from-sand/80 via-paper to-paper">
-  <?= bg_photo('bg-care', 'soft', true) ?>
+  <?= bg_photo('bg-care', 'soft', true, 0.14) ?>
   <div class="relative z-10 max-w-6xl mx-auto px-5 py-14 lg:py-20 grid lg:grid-cols-12 gap-10 items-center">
     <div class="lg:col-span-6">
       <p class="eyebrow anim-rise"><?= e(content('hero_eyebrow')) ?></p>
@@ -102,7 +102,7 @@ $booking = '/book';
 
 <!-- Emergency band -->
 <section class="bg-ink text-white relative overflow-hidden">
-  <?= bg_photo('bg-tools', 'dark') ?>
+  <?= bg_photo('bg-tools', 'dark', false, 0.22) ?>
   <div class="relative z-10 max-w-6xl mx-auto px-5 py-12 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
     <div class="reveal">
       <p class="text-xs uppercase tracking-[0.2em] text-mist font-semibold"><?= e(content('emergency_eyebrow')) ?></p>
@@ -145,7 +145,7 @@ $booking = '/book';
 <!-- Lead magnet / fee guide -->
 <section class="max-w-6xl mx-auto px-5 pb-4">
   <div class="relative overflow-hidden rounded-3xl border border-tide/10 p-8 lg:p-10 grid lg:grid-cols-12 gap-8 items-center">
-    <?= bg_photo('bg-smile', 'soft') ?>
+    <?= bg_photo('bg-smile', 'soft', false, 0.16) ?>
     <div class="relative z-10 lg:col-span-6 reveal">
       <p class="eyebrow"><?= e(content('guide_eyebrow')) ?></p>
       <h2 class="font-serif text-3xl font-semibold mt-2"><?= e(content('guide_title')) ?></h2>

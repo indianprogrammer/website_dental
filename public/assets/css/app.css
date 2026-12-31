@@ -46,6 +46,16 @@ a.photo-card:hover { border-color:rgba(15,76,92,.35); box-shadow:0 12px 30px rgb
 html.js-motion .reveal { opacity:0; transform:translateY(20px); transition:opacity .6s cubic-bezier(.2,.7,.2,1), transform .6s cubic-bezier(.2,.7,.2,1); transition-delay:var(--d, 0ms); }
 html.js-motion .reveal.is-visible { opacity:1; transform:none; }
 
+/* Parallax depth for full-bleed photographic backgrounds (active only with JS + motion allowed) */
+html.js-parallax .bg-photo-layer[data-parallax] picture {
+  position:absolute;
+  left:0; right:0; top:-12%;
+  width:100%; height:124%;
+  transform:translate3d(0, var(--parallax-y, 0px), 0);
+  will-change:transform;
+}
+html.js-parallax .bg-photo-layer[data-parallax] img { height:100%; }
+
 /* Micro-interactions */
 .site-header { transition:box-shadow .25s ease, background-color .25s ease; }
 .site-header.scrolled { box-shadow:0 8px 26px rgba(19,33,42,.07); }
@@ -72,6 +82,7 @@ form.htmx-request button[type="submit"], .btn.htmx-request { pointer-events:none
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
   html.js-motion .reveal { opacity:1; transform:none; }
+  html.js-parallax .bg-photo-layer[data-parallax] picture { position:static; height:100%; transform:none; will-change:auto; }
 }
 .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; font-weight:600; font-size:14px; border-radius:999px; padding:12px 22px; border:1px solid transparent; cursor:pointer; text-decoration:none; transition:background .15s,color .15s,border-color .15s,transform .15s; }
 .btn:active { transform:scale(.98); }

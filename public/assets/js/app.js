@@ -26,10 +26,75 @@
     if (header) header.classList.toggle('scrolled', window.scrollY > 8);
   }
 
+  // Subtle depth parallax on full-bleed photographic background layers.
+  // Only active when JS is running and the visitor allows motion.
+  var parallaxItems = [];
+  var parallaxTicking = false;
+  var motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+  function parallaxAllowed() {
+    return !(motionQuery && motionQuery.matches);
+  }
+
+  function collectParallax(root) {
+    parallaxItems = [];
+    (root || document).querySelectorAll('.bg-photo-layer[data-parallax]').forEach(function (layer) {
+      var speed = parseFloat(layer.getAttribute('data-parallax'));
+      parallaxItems.push({
+        layer: layer,
+        picture: layer.querySelector('picture'),
+        speed: isNaN(speed) ? 0.18 : speed
+      });
+    });
+    updateParallax();
+  }
+
+  function updateParallax() {
+    parallaxTicking = false;
+    if (!document.documentElement.classList.contains('js-parallax')) return;
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    var damp = (window.innerWidth || 0) < 768 ? 0.55 : 1;
+    parallaxItems.forEach(function (item) {
+      var host = item.layer.parentElement;
+      if (!host || !item.picture) return;
+      var rect = host.getBoundingClientRect();
+      if (rect.bottom < -120 || rect.top > vh + 120) return;
+      var offset = (rect.top + rect.height / 2 - vh / 2) * -item.speed * damp;
+      var limit = rect.height * 0.1;
+      offset = Math.max(-limit, Math.min(limit, offset));
+      item.picture.style.setProperty('--parallax-y', offset.toFixed(1) + 'px');
+    });
+  }
+
+  function requestParallax() {
+    if (parallaxTicking || !document.documentElement.classList.contains('js-parallax')) return;
+    parallaxTicking = true;
+    window.requestAnimationFrame(updateParallax);
+  }
+
+  function syncParallaxMode() {
+    var allowed = parallaxAllowed();
+    document.documentElement.classList.toggle('js-parallax', allowed);
+    if (!allowed) {
+      parallaxItems.forEach(function (item) {
+        if (item.picture) item.picture.style.removeProperty('--parallax-y');
+      });
+    } else {
+      updateParallax();
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     observeReveals(document);
     syncHeader();
-    window.addEventListener('scroll', syncHeader, { passive: true });
+    syncParallaxMode();
+    collectParallax(document);
+    window.addEventListener('scroll', function () { syncHeader(); requestParallax(); }, { passive: true });
+    window.addEventListener('resize', requestParallax, { passive: true });
+    if (motionQuery) {
+      if (motionQuery.addEventListener) motionQuery.addEventListener('change', syncParallaxMode);
+      else if (motionQuery.addListener) motionQuery.addListener(syncParallaxMode);
+    }
   });
 
   document.body.addEventListener('htmx:afterSwap', function (evt) {
@@ -40,6 +105,7 @@
       }
     }
     observeReveals(evt.detail.target);
+    collectParallax(document);
     syncHeader();
   });
 

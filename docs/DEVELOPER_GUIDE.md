@@ -103,6 +103,8 @@ SQLite 3 in WAL mode with `busy_timeout=5000`, `foreign_keys=ON`, `synchronous=N
 
 **Map & mobile navigation:** `clinic_address()` builds the full address from `clinic_settings`; `clinic_map_url()` produces the Google Maps embed, Google Maps search/directions, Android `geo:` intent, and iOS `maps.apple.com` directions URL. `templates/public/partials/navigate_button.php` renders a link with `data-navigate`, and `public/assets/js/app.js` switches to the Android `geo:` URI or iOS Apple Maps universal link based on the user agent (desktop keeps the Google Maps directions link). The contact page embeds the map in `.map-frame` and the sticky mobile bar exposes Call / Navigate / Callback.
 
+**Motion:** `bg_photo()` emits `.bg-photo-layer[data-parallax="<speed>"]` for full-bleed photo backgrounds. `public/assets/js/app.js` adds `html.js-parallax` only when motion is allowed, and updates `--parallax-y` on each `<picture>` via `requestAnimationFrame` on passive scroll/resize (damped on narrow screens, clamped to ±10% of section height). `public/assets/css/app.css` oversizes the `<picture>` to 124% height so edges never expose; `prefers-reduced-motion: reduce` disables both parallax and reveals.
+
 To create a staff user from PHP:
 
 ```bash

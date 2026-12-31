@@ -345,11 +345,13 @@ function picture(string $name, string $alt, int $width, int $height, string $cla
         . '</picture>';
 }
 
-/** Decorative full-bleed background photo layer with high-contrast gradient overlay. */
-function bg_photo(string $name, string $tone = 'light', bool $eager = false): string
+/** Decorative full-bleed background photo layer with high-contrast gradient overlay and parallax. */
+function bg_photo(string $name, string $tone = 'light', bool $eager = false, float $speed = 0.18): string
 {
     $tone = in_array($tone, ['light', 'dark', 'soft'], true) ? $tone : 'light';
-    return '<div class="bg-photo-layer bg-photo-' . $tone . '" aria-hidden="true">'
+    $speed = max(0.05, min(0.35, $speed));
+    return '<div class="bg-photo-layer bg-photo-' . $tone . '" aria-hidden="true"'
+        . ' data-parallax="' . number_format($speed, 2, '.', '') . '">'
         . picture($name, '', 1600, 900, 'w-full h-full object-cover', $eager, '100vw')
         . '</div>';
 }
